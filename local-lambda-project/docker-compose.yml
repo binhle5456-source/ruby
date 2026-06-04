@@ -1,0 +1,25 @@
+services:
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: localstack_main
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=lambda,iam,s3
+      - DEBUG=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  db:
+    image: postgres:15-alpine # Sử dụng bản alpine để dung lượng nhẹ và ổn định
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: myuser          # Tên tài khoản admin
+      POSTGRES_PASSWORD: mypassword  # Mật khẩu
+      POSTGRES_DB: my_database_dev   # Tên database khởi tạo mặc định
+    ports:
+      - "5432:5432"                  # Map port từ Container ra máy Mac của bạn
+    volumes:
+      - pgdata:/var/lib/postgresql/data # Giữ lại dữ liệu không bị mất khi stop container
+volumes:
+  pgdata:
