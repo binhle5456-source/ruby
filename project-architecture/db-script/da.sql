@@ -1,17 +1,6 @@
 -- main schema 
 
-CREATE TYPE main.user_role AS ENUM ('CUSTOMER', 'ADMIN', 'UNDERWRITER');
 
-CREATE TABLE main.users (
-    user_id SERIAL PRIMARY KEY,
-    email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    full_name VARCHAR(100) NOT NULL,
-    phone_number VARCHAR(20),
-    role user_role NOT NULL DEFAULT 'CUSTOMER',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
 
 CREATE TYPE main.car_status AS ENUM ('AVAILABLE', 'SOLD', 'PENDING_RETURN', 'RETURNED');
 
@@ -110,4 +99,17 @@ CREATE TABLE ruby.user_return_history (
     status return_status NOT NULL DEFAULT 'PENDING',
     
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TYPE ruby.user_role AS ENUM ('CUSTOMER', 'ADMIN', 'UNDERWRITER');
+
+CREATE TABLE ruby.users (
+    user_id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    full_name VARCHAR(100) NOT NULL,
+    phone_number VARCHAR(20),
+    role user_role NOT NULL DEFAULT 'CUSTOMER',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

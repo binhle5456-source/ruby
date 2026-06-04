@@ -7,7 +7,7 @@ import Checkout from './customer/pages/Checkout';
 import PolicyDashboard from './customer/pages/PolicyDashboard';
 
 // Admin Dashboard
-import VehicleIntake from './admin/pages/VehicleIntake';
+import VehicleIntakeListPage from './admin/pages/VehicleIntakeListPage';
 import ClaimsQueue from './admin/pages/ClaimsQueue';
 import ReturnAudit from './admin/pages/ReturnAudit';
 
@@ -25,7 +25,7 @@ export default function App() {
         <Route path="/customer/policy" element={<PolicyDashboard />} />
 
         {/* ── Admin Dashboard ──────────────────────────── */}
-        <Route path="/admin" element={<VehicleIntake />} />
+        <Route path="/admin" element={<VehicleIntakeListPage />} />
         <Route path="/admin/claims" element={<ClaimsQueue />} />
         <Route path="/admin/audit" element={<ReturnAudit />} />
         <Route path="/admin/audit/:id" element={<ReturnAudit />} />

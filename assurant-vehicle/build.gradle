@@ -17,14 +17,34 @@ repositories {
 	mavenCentral()
 }
 
+ext {
+	// Apache Camel BOM version compatible with Spring Boot 4.x
+	camelVersion = '4.10.4'
+}
+
 dependencies {
+	// ── Web ──────────────────────────────────────────────────────────
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-	compileOnly 'org.projectlombok:lombok'
+
+	// ── Persistence ──────────────────────────────────────────────────
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	runtimeOnly    'org.postgresql:postgresql'
+
+	// ── Apache Camel ─────────────────────────────────────────────────
+	implementation platform("org.apache.camel.springboot:camel-spring-boot-bom:${camelVersion}")
+	implementation 'org.apache.camel.springboot:camel-spring-boot-starter'
+	implementation 'org.apache.camel.springboot:camel-aws2-sqs-starter'
+	implementation 'org.apache.camel.springboot:camel-jackson-starter'
+
+	// ── Utilities ────────────────────────────────────────────────────
+	compileOnly    'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
+
+	// ── Test ─────────────────────────────────────────────────────────
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-	testCompileOnly 'org.projectlombok:lombok'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testCompileOnly    'org.projectlombok:lombok'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+	testRuntimeOnly    'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('test') {
