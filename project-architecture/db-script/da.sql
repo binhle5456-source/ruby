@@ -1,6 +1,8 @@
-CREATE TYPE user_role AS ENUM ('CUSTOMER', 'ADMIN', 'UNDERWRITER');
+-- main schema 
 
-CREATE TABLE users (
+CREATE TYPE main.user_role AS ENUM ('CUSTOMER', 'ADMIN', 'UNDERWRITER');
+
+CREATE TABLE main.users (
     user_id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
@@ -11,9 +13,9 @@ CREATE TABLE users (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TYPE car_status AS ENUM ('AVAILABLE', 'SOLD', 'PENDING_RETURN', 'RETURNED');
+CREATE TYPE main.car_status AS ENUM ('AVAILABLE', 'SOLD', 'PENDING_RETURN', 'RETURNED');
 
-CREATE TABLE cars (
+CREATE TABLE main.cars (
     car_id SERIAL PRIMARY KEY,
     vin VARCHAR(17) UNIQUE NOT NULL,
     make VARCHAR(50) NOT NULL,
@@ -29,9 +31,9 @@ CREATE TABLE cars (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TYPE package_tier AS ENUM ('BASIC', 'COMPREHENSIVE', 'PREMIUM');
+CREATE TYPE main.package_tier AS ENUM ('BASIC', 'COMPREHENSIVE', 'PREMIUM');
 
-CREATE TABLE insurance_packages (
+CREATE TABLE main.insurance_packages (
     package_id SERIAL PRIMARY KEY,
     car_id INT REFERENCES cars(car_id) ON DELETE CASCADE,
     tier package_tier NOT NULL,
@@ -48,9 +50,9 @@ CREATE TABLE insurance_packages (
 );
 
 
-CREATE TYPE policy_status AS ENUM ('ACTIVE', 'EXPIRED', 'TERMINATED_BY_RETURN');
+CREATE TYPE main.policy_status AS ENUM ('ACTIVE', 'EXPIRED', 'TERMINATED_BY_RETURN');
 
-CREATE TABLE policies (
+CREATE TABLE main.policies (
     policy_id SERIAL PRIMARY KEY,
     policy_number VARCHAR(50) UNIQUE NOT NULL, -- Public reference string
     user_id INT REFERENCES users(user_id) ON DELETE RESTRICT,
@@ -67,9 +69,9 @@ CREATE TABLE policies (
 );
 
 
-CREATE TYPE return_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+CREATE TYPE main.return_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
 
-CREATE TABLE return_requests (
+CREATE TABLE main.return_requests (
     request_id SERIAL PRIMARY KEY,
     policy_id INT REFERENCES policies(policy_id) ON DELETE RESTRICT,
     customer_reason TEXT NOT NULL,
@@ -87,3 +89,25 @@ CREATE TABLE return_requests (
 );
 
 
+-- ruby schema
+
+-- Table 2: User Return History (The New Feature Audit Log)
+
+CREATE TYPE ruby.return_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+
+-- Table 2: User Return History (The New Feature Audit Log)
+CREATE TABLE ruby.user_return_history (
+    history_id SERIAL PRIMARY KEY,
+    user_id INT not null ,
+    
+    -- Logical Cross-Domain References (No physical FKs to Spring Boot)
+    policy_id INT NOT NULL,
+    car_vin VARCHAR(17) NOT NULL,
+    
+    -- Audit details captured from the SQS queue message payload
+    customer_reason TEXT NOT NULL,
+    current_odometer INT NOT NULL,
+    status return_status NOT NULL DEFAULT 'PENDING',
+    
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);

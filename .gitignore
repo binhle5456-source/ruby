@@ -60,3 +60,44 @@
 /frontend/*.njsproj
 /frontend/*.sln
 /frontend/*.sw?
+
+
+# for assurant-vehicle
+
+/assurant-vehicle/HELP.md
+/assurant-vehicle/.gradle
+/assurant-vehicle/build/
+!/assurant-vehicle/gradle/wrapper/gradle-wrapper.jar
+!/assurant-vehicle/**/src/main/**/build/
+!/assurant-vehicle/**/src/test/**/build/
+
+### STS ###
+/assurant-vehicle/.apt_generated
+/assurant-vehicle/.classpath
+/assurant-vehicle/.factorypath
+/assurant-vehicle/.project
+/assurant-vehicle/.settings
+/assurant-vehicle/.springBeans
+/assurant-vehicle/.sts4-cache
+/assurant-vehicle/bin/
+!/assurant-vehicle/**/src/main/**/bin/
+!/assurant-vehicle/**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+/assurant-vehicle/.idea
+/assurant-vehicle/*.iws
+/assurant-vehicle/*.iml
+/assurant-vehicle/*.ipr
+/assurant-vehicle/out/
+!/assurant-vehicle/**/src/main/**/out/
+!/assurant-vehicle/**/src/test/**/out/
+
+### NetBeans ###
+/assurant-vehicle/nbproject/private/
+/assurant-vehicle/nbbuild/
+/assurant-vehicle/dist/
+/assurant-vehicle/nbdist/
+/assurant-vehicle/.nb-gradle/
+
+### VS Code ###
+/assurant-vehicle/.vscode/
