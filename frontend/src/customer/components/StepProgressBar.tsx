@@ -38,7 +38,7 @@ export default function StepProgressBar({ steps, activeStep }: StepProgressBarPr
           return (
             <Step key={label} completed={completed}>
               <StepLabel
-                StepIconComponent={() => (
+                icon={
                   <Box
                     sx={{
                       width: 30,
@@ -57,7 +57,7 @@ export default function StepProgressBar({ steps, activeStep }: StepProgressBarPr
                   >
                     {completed ? <CheckCircleIcon sx={{ fontSize: 18 }} /> : index + 1}
                   </Box>
-                )}
+                }
               >
                 <Typography
                   variant="caption"

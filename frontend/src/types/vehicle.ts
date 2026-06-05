@@ -36,6 +36,9 @@ export interface Vehicle {
   serviceHistory: ServiceRecord[];
   specs: VehicleSpec;
   description: string;
+  accidentHistoryCount: number;
+  hasFloodDamage: boolean;
+  inspectionNotes: string;
   createdAt: string;
   updatedAt: string;
 }

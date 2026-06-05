@@ -53,10 +53,10 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px', p: 0 } }}>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth sx={{ '& .MuiDialog-paper': { borderRadius: '20px', p: 0 } }}>
       <DialogTitle sx={{ p: 3, pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box>
-          <Typography variant="h6" fontWeight={700}>Return Request Wizard</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>Return Request Wizard</Typography>
           <Typography variant="caption" color="text.secondary">
             {policy.vehicle.year} {policy.vehicle.make} {policy.vehicle.model}
           </Typography>
@@ -122,7 +122,7 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
                     }}
                   >
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Typography variant="body2" fontWeight={600}>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         Distance driven since purchase:
                       </Typography>
                       <Chip
@@ -169,12 +169,12 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
                       {uploadedPhotos[slot.key] ? (
                         <>
                           <CheckCircleIcon sx={{ color: '#00C896', fontSize: 28 }} />
-                          <Typography variant="caption" color="success.main" fontWeight={700}>Uploaded!</Typography>
+                          <Typography variant="caption" color="success.main" sx={{ fontWeight: 700 }}>Uploaded!</Typography>
                         </>
                       ) : (
                         <>
                           <CloudUploadIcon sx={{ color: '#94A3B8', fontSize: 24 }} />
-                          <Typography variant="caption" color="text.secondary" fontWeight={600}>{slot.label}</Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{slot.label}</Typography>
                           <Typography variant="caption" sx={{ color: '#CBD5E1', fontSize: '0.6rem' }}>Click to simulate upload</Typography>
                         </>
                       )}
@@ -225,7 +225,7 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
             }}>
               <CheckCircleIcon sx={{ fontSize: 40, color: '#00C896' }} />
             </Box>
-            <Typography variant="h5" fontWeight={800}>Request Submitted!</Typography>
+            <Typography variant="h5" sx={{ fontWeight: 800 }}>Request Submitted!</Typography>
             <Typography color="text.secondary" sx={{ maxWidth: 340 }}>
               Your return request has been received and is now under review by our underwriting team.
               You'll receive an email update within 24–48 hours.

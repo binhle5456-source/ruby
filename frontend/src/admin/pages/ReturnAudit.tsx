@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box, Typography, Paper, Grid, Button, Chip, Divider,
   TextField, MenuItem, Dialog, DialogTitle, DialogContent,
-  DialogActions, Alert, IconButton, Tooltip
+  DialogActions, Alert, IconButton
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -60,7 +60,7 @@ export default function ReturnAudit() {
           </IconButton>
           <Box sx={{ flexGrow: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Typography variant="h4" fontWeight={800}>Return Audit</Typography>
+              <Typography variant="h4" sx={{ fontWeight: 800 }}>Return Audit</Typography>
               <Chip
                 label={decision ? (decision === 'approved' ? 'Approved' : 'Rejected') : statusCfg.label}
                 sx={{
@@ -90,7 +90,7 @@ export default function ReturnAudit() {
           <Grid size={{ xs: 12, lg: 4 }}>
             {/* Policy Audit */}
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }}>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>Policy Audit</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Policy Audit</Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {[
                   { label: 'Customer', value: request.customerName },
@@ -100,8 +100,8 @@ export default function ReturnAudit() {
                   { label: 'Days Elapsed', value: `${request.daysElapsed} days` },
                 ].map(({ label, value }) => (
                   <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: '1px solid #F1F5F9' }}>
-                    <Typography variant="caption" color="text.secondary" fontWeight={500}>{label}</Typography>
-                    <Typography variant="caption" fontWeight={700}>{value}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>{label}</Typography>
+                    <Typography variant="caption" sx={{ fontWeight: 700 }}>{value}</Typography>
                   </Box>
                 ))}
               </Box>
@@ -109,7 +109,7 @@ export default function ReturnAudit() {
               <Divider sx={{ my: 2 }} />
 
               {/* Customer Comments */}
-              <Typography variant="body2" fontWeight={700} sx={{ mb: 1 }}>Customer Comments</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, mb: 1 }}>Customer Comments</Typography>
               <Box sx={{ p: 1.5, bgcolor: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                 <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
                   "{request.comments}"
@@ -119,7 +119,7 @@ export default function ReturnAudit() {
               <Divider sx={{ my: 2 }} />
 
               {/* Policy Compliance Check */}
-              <Typography variant="body2" fontWeight={700} sx={{ mb: 1 }}>Automated Compliance Check</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700, mb: 1 }}>Automated Compliance Check</Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {[
                   { label: 'Premium Tier Policy', pass: true },
@@ -129,7 +129,7 @@ export default function ReturnAudit() {
                 ].map(({ label, pass }) => (
                   <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '8px', bgcolor: pass ? '#E8FDF7' : '#FEF2F2' }}>
                     <CheckCircleIcon sx={{ fontSize: 16, color: pass ? '#00C896' : '#EF4444' }} />
-                    <Typography variant="caption" fontWeight={600} sx={{ color: pass ? '#065F46' : '#991B1B' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 600, color: pass ? '#065F46' : '#991B1B' }}>
                       {label}
                     </Typography>
                     <Chip label={pass ? 'PASS' : 'FAIL'} size="small" sx={{ ml: 'auto', height: 18, fontSize: '0.6rem', fontWeight: 700, bgcolor: pass ? '#00C896' : '#EF4444', color: '#fff' }} />
@@ -142,19 +142,19 @@ export default function ReturnAudit() {
             <Paper sx={{ p: 3, borderRadius: '16px' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <SpeedIcon sx={{ color: '#64748B' }} />
-                <Typography variant="h6" fontWeight={700}>Odometer Audit</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>Odometer Audit</Typography>
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
                 <Box sx={{ flex: 1, p: 2, bgcolor: '#F8FAFC', borderRadius: '12px', textAlign: 'center' }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Intake</Typography>
-                  <Typography variant="h5" fontWeight={800}>{audit.intakeOdometer.toLocaleString()}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Intake</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 800 }}>{audit.intakeOdometer.toLocaleString()}</Typography>
                   <Typography variant="caption" color="text.secondary">km</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', color: '#94A3B8' }}>→</Box>
                 <Box sx={{ flex: 1, p: 2, bgcolor: '#F8FAFC', borderRadius: '12px', textAlign: 'center' }}>
-                  <Typography variant="caption" color="text.secondary" display="block">Return</Typography>
-                  <Typography variant="h5" fontWeight={800}>{audit.returnOdometer.toLocaleString()}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Return</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 800 }}>{audit.returnOdometer.toLocaleString()}</Typography>
                   <Typography variant="caption" color="text.secondary">km</Typography>
                 </Box>
               </Box>
@@ -165,7 +165,7 @@ export default function ReturnAudit() {
                 border: `1px solid ${audit.withinLimit ? '#00C896' : '#EF4444'}`,
               }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body2" fontWeight={600}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     +{audit.kilometersDriven} km driven
                   </Typography>
                   <Chip
@@ -187,7 +187,7 @@ export default function ReturnAudit() {
           <Grid size={{ xs: 12, lg: 8 }}>
             {/* Photo Comparison Grid */}
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }}>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>Visual Cross-Reference</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Visual Cross-Reference</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
                 Compare intake photos (left) with customer return photos (right). Click any photo to zoom.
               </Typography>
@@ -196,13 +196,13 @@ export default function ReturnAudit() {
                 {/* Column Headers */}
                 <Grid size={{ xs: 6 }}>
                   <Box sx={{ p: 1.5, bgcolor: '#F1F5F9', borderRadius: '10px', textAlign: 'center', mb: 1.5 }}>
-                    <Typography variant="body2" fontWeight={700}>📷 Intake Photos</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>📷 Intake Photos</Typography>
                     <Typography variant="caption" color="text.secondary">Captured at showroom intake</Typography>
                   </Box>
                 </Grid>
                 <Grid size={{ xs: 6 }}>
                   <Box sx={{ p: 1.5, bgcolor: '#FEF3C7', borderRadius: '10px', textAlign: 'center', mb: 1.5 }}>
-                    <Typography variant="body2" fontWeight={700}>📱 Return Photos</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>📱 Return Photos</Typography>
                     <Typography variant="caption" color="text.secondary">Uploaded by customer</Typography>
                   </Box>
                 </Grid>
@@ -250,7 +250,7 @@ export default function ReturnAudit() {
 
             {/* Action Decision Drawer */}
             <Paper sx={{ p: 3, borderRadius: '16px' }}>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>Action Decision</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Action Decision</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
                 Review all evidence above before making your final decision.
               </Typography>
@@ -287,7 +287,7 @@ export default function ReturnAudit() {
       </Box>
 
       {/* Approve Dialog */}
-      <Dialog open={approveOpen} onClose={() => setApproveOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
+      <Dialog open={approveOpen} onClose={() => setApproveOpen(false)} maxWidth="sm" fullWidth sx={{ '& .MuiDialog-paper': { borderRadius: '20px' } }}>
         <DialogTitle sx={{ fontWeight: 700 }}>Confirm Approval</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -302,13 +302,13 @@ export default function ReturnAudit() {
               ].map(([l, v]) => (
                 <Box key={l} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="body2" color="text.secondary">{l}</Typography>
-                  <Typography variant="body2" fontWeight={600}>{v}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{v}</Typography>
                 </Box>
               ))}
               <Divider sx={{ my: 1 }} />
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography fontWeight={700}>Total Refund</Typography>
-                <Typography fontWeight={800} color="success.main">${request.refundCalculation.totalRefund.toLocaleString()}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>Total Refund</Typography>
+                <Typography color="success.main" sx={{ fontWeight: 800 }}>${request.refundCalculation.totalRefund.toLocaleString()}</Typography>
               </Box>
             </Box>
           )}
@@ -322,7 +322,7 @@ export default function ReturnAudit() {
       </Dialog>
 
       {/* Reject Dialog */}
-      <Dialog open={rejectOpen} onClose={() => setRejectOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
+      <Dialog open={rejectOpen} onClose={() => setRejectOpen(false)} maxWidth="sm" fullWidth sx={{ '& .MuiDialog-paper': { borderRadius: '20px' } }}>
         <DialogTitle sx={{ fontWeight: 700 }}>Reason for Rejection</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -355,7 +355,7 @@ export default function ReturnAudit() {
       </Dialog>
 
       {/* Photo Zoom Modal */}
-      <Dialog open={!!zoomedPhoto} onClose={() => setZoomedPhoto(null)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '16px', overflow: 'hidden', bgcolor: '#000' } }}>
+      <Dialog open={!!zoomedPhoto} onClose={() => setZoomedPhoto(null)} maxWidth="md" fullWidth sx={{ '& .MuiDialog-paper': { borderRadius: '16px', overflow: 'hidden', bgcolor: '#000' } }}>
         <Box sx={{ position: 'relative' }}>
           {zoomedPhoto && (
             <img src={zoomedPhoto} alt="Zoomed" style={{ width: '100%', height: 'auto', display: 'block', maxHeight: '80vh', objectFit: 'contain' }} />

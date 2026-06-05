@@ -80,7 +80,7 @@ export default function CountdownBanner({ policy }: CountdownBannerProps) {
                 animation: 'countdown-tick 1s ease infinite',
               }}
             >
-              <Typography variant="h5" fontWeight={800} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Typography variant="h5" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
                 {String(value).padStart(2, '0')}
               </Typography>
             </Box>

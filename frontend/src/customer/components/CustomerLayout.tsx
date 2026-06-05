@@ -2,11 +2,10 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   AppBar, Toolbar, Box, Button, Container, Typography,
-  Chip, Avatar, IconButton, Tooltip
+  Chip, Avatar, Tooltip
 } from '@mui/material';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import PolicyIcon from '@mui/icons-material/Policy';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import ShieldIcon from '@mui/icons-material/Shield';
 
 interface CustomerLayoutProps {

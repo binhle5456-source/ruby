@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box, Container, Grid, Typography, Button, Chip, Tab, Tabs,
   Paper, Divider, List, ListItem, ListItemText, ListItemIcon,
-  IconButton, Tooltip, CircularProgress
+  IconButton, CircularProgress
 } from '@mui/material';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
@@ -126,8 +126,8 @@ export default function VehicleDetailPage() {
                     ].map(([label, value]) => (
                       <Grid key={String(label)} size={{ xs: 6, sm: 4 }}>
                         <Box sx={{ p: 1.5, bgcolor: '#F8FAFC', borderRadius: '10px' }}>
-                          <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
-                          <Typography variant="body2" fontWeight={600}>{value}</Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
                         </Box>
                       </Grid>
                     ))}
@@ -140,12 +140,12 @@ export default function VehicleDetailPage() {
                         <SpeedIcon sx={{ fontSize: 36, color: '#3B82F6' }} />
                       </Box>
                       <Box>
-                        <Typography variant="h4" fontWeight={800}>{vehicle.odometer.toLocaleString()} km</Typography>
+                        <Typography variant="h4" sx={{ fontWeight: 800 }}>{vehicle.odometer.toLocaleString()} km</Typography>
                         <Typography color="text.secondary">Verified Odometer Reading</Typography>
                       </Box>
                     </Box>
                     <Box sx={{ p: 2, bgcolor: '#E8FDF7', borderRadius: '12px', border: '1px solid #00C896', mb: 2 }}>
-                      <Typography variant="body2" fontWeight={600} color="success.dark">
+                      <Typography variant="body2" color="success.dark" sx={{ fontWeight: 600 }}>
                         ✅ Odometer verified by InsureDrive inspection team
                       </Typography>
                     </Box>
@@ -165,7 +165,7 @@ export default function VehicleDetailPage() {
                               <CheckCircleIcon sx={{ fontSize: 18, color: '#00C896' }} />
                             </ListItemIcon>
                             <ListItemText
-                              primary={<Typography variant="body2" fontWeight={600}>{record.description}</Typography>}
+                              primary={<Typography variant="body2" sx={{ fontWeight: 600 }}>{record.description}</Typography>}
                               secondary={`${new Date(record.date).toLocaleDateString()} · ${record.mileageAtService.toLocaleString()} km`} />
                           </ListItem>
                           {i < vehicle.serviceHistory.length - 1 && <Divider sx={{ ml: 4.5 }} />}
@@ -185,13 +185,13 @@ export default function VehicleDetailPage() {
           <Grid size={{ xs: 12, lg: 5 }}>
             <Box sx={{ position: 'sticky', top: 80 }}>
               <Box sx={{ mb: 3 }}>
-                <Typography variant="h4" fontWeight={800}>{vehicle.year} {vehicle.make} {vehicle.model}</Typography>
+                <Typography variant="h4" sx={{ fontWeight: 800 }}>{vehicle.year} {vehicle.make} {vehicle.model}</Typography>
                 <Typography color="text.secondary" sx={{ mb: 1 }}>{vehicle.specs.bodyType} · VIN: {vehicle.vin}</Typography>
-                <Typography variant="h4" fontWeight={800} sx={{ color: '#0A1628' }}>${vehicle.salePrice.toLocaleString()}</Typography>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#0A1628' }}>${vehicle.salePrice.toLocaleString()}</Typography>
               </Box>
 
               <Paper sx={{ p: 2.5, borderRadius: '20px', mb: 2 }}>
-                <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>Select Insurance Coverage</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Select Insurance Coverage</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
                   Choose the plan that's right for you.
                 </Typography>
@@ -212,12 +212,12 @@ export default function VehicleDetailPage() {
                         )}
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                           <Box>
-                            <Typography variant="subtitle1" fontWeight={700} sx={{ color: isDisabled ? '#94A3B8' : '#0F172A' }}>{cfg.label}</Typography>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: isDisabled ? '#94A3B8' : '#0F172A' }}>{cfg.label}</Typography>
                             <Typography variant="caption" sx={{ color: cfg.color }}>{isDisabled ? 'Not available for this vehicle' : cfg.description}</Typography>
                           </Box>
                           <Box sx={{ textAlign: 'right' }}>
                             {!isDisabled && pkg && (<>
-                              <Typography variant="h6" fontWeight={800} sx={{ color: cfg.color, lineHeight: 1 }}>${pkg.monthlyPremium}</Typography>
+                              <Typography variant="h6" sx={{ fontWeight: 800, color: cfg.color, lineHeight: 1 }}>${pkg.monthlyPremium}</Typography>
                               <Typography variant="caption" color="text.secondary">/month</Typography>
                             </>)}
                             {isDisabled && <LockIcon sx={{ color: '#CBD5E1', fontSize: 20 }} />}
@@ -228,14 +228,14 @@ export default function VehicleDetailPage() {
                             {pkg.features.slice(0, 4).map((f, i) => (
                               <ListItem key={i} disableGutters sx={{ py: 0.25 }}>
                                 <ListItemIcon sx={{ minWidth: 22 }}><CheckCircleIcon sx={{ fontSize: 14, color: cfg.color }} /></ListItemIcon>
-                                <ListItemText primary={<Typography variant="caption" fontWeight={f.includes('7-Day') ? 700 : 400}>{f}</Typography>} />
+                                <ListItemText primary={<Typography variant="caption" sx={{ fontWeight: f.includes('7-Day') ? 700 : 400 }}>{f}</Typography>} />
                               </ListItem>
                             ))}
                             {tier === 'premium' && (
                               <ListItem disableGutters sx={{ py: 0.25, mt: 0.5 }}>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, bgcolor: '#00C896', color: '#fff', px: 1.5, py: 0.5, borderRadius: '8px', width: '100%' }}>
                                   <ShieldIcon sx={{ fontSize: 14 }} />
-                                  <Typography variant="caption" fontWeight={700}>Includes 7-Day Money-Back Return Policy</Typography>
+                                  <Typography variant="caption" sx={{ fontWeight: 700 }}>Includes 7-Day Money-Back Return Policy</Typography>
                                 </Box>
                               </ListItem>
                             )}
@@ -257,13 +257,13 @@ export default function VehicleDetailPage() {
                   ].map(([label, val]) => (
                     <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                       <Typography variant="body2" color="text.secondary">{label}</Typography>
-                      <Typography variant="body2" fontWeight={600}>{val}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{val}</Typography>
                     </Box>
                   ))}
                   <Divider sx={{ my: 1 }} />
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography fontWeight={700}>Total</Typography>
-                    <Typography fontWeight={800} sx={{ color: '#0A1628' }}>
+                    <Typography sx={{ fontWeight: 700 }}>Total</Typography>
+                    <Typography sx={{ fontWeight: 800, color: '#0A1628' }}>
                       ${(vehicle.salePrice + selectedPackage.monthlyPremium + Math.round(vehicle.salePrice * 0.10)).toLocaleString()}
                     </Typography>
                   </Box>

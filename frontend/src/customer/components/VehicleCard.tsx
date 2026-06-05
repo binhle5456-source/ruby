@@ -106,7 +106,7 @@ export default function VehicleCard({ vehicle, animationClass = '' }: VehicleCar
         {/* Odometer */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <SpeedIcon sx={{ fontSize: 16, color: '#64748B' }} />
-          <Typography variant="body2" color="text.secondary" fontWeight={500}>
+          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
             {vehicle.odometer.toLocaleString()} km
           </Typography>
         </Box>

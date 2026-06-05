@@ -58,18 +58,18 @@ const theme = createTheme({
           padding: '10px 24px',
           boxShadow: 'none',
           '&:hover': { boxShadow: 'none' },
-        },
-        containedPrimary: {
-          background: 'linear-gradient(135deg, #0A1628 0%, #1E3A5F 100%)',
-          '&:hover': {
-            background: 'linear-gradient(135deg, #1E3A5F 0%, #2A5080 100%)',
+          '&.MuiButton-containedPrimary': {
+            background: 'linear-gradient(135deg, #0A1628 0%, #1E3A5F 100%)',
+            '&:hover': {
+              background: 'linear-gradient(135deg, #1E3A5F 0%, #2A5080 100%)',
+            },
           },
-        },
-        containedSecondary: {
-          background: 'linear-gradient(135deg, #00D4AA 0%, #00B894 100%)',
-          color: '#0A1628',
-          '&:hover': {
-            background: 'linear-gradient(135deg, #00B894 0%, #009E80 100%)',
+          '&.MuiButton-containedSecondary': {
+            background: 'linear-gradient(135deg, #00D4AA 0%, #00B894 100%)',
+            color: '#0A1628',
+            '&:hover': {
+              background: 'linear-gradient(135deg, #00B894 0%, #009E80 100%)',
+            },
           },
         },
       },

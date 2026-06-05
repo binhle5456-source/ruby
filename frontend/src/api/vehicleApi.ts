@@ -61,33 +61,36 @@ function adaptVehicle(raw: any): Vehicle {
   };
   const vin = raw.vin ?? '';
   return {
-    id:               String(raw.car_id ?? raw.id ?? ''),
+    id:               String(raw.carId ?? raw.car_id ?? raw.id ?? ''),
     vin,
     make:             raw.make ?? '',
     model:            raw.model ?? '',
-    year:             raw.manufacture_year ?? raw.year ?? 0,
-    odometer:         raw.odometer_reading ?? raw.odometer ?? 0,
-    engineCondition:  (raw.engine_condition ?? 'good') as EngineCondition,
-    costPrice:        parseFloat(raw.base_price ?? '0') * 0.78, // approx cost
-    salePrice:        parseFloat(raw.base_price ?? '0'),
+    year:             raw.manufactureYear ?? raw.manufacture_year ?? raw.year ?? 0,
+    odometer:         raw.odometerReading ?? raw.odometer_reading ?? raw.odometer ?? 0,
+    engineCondition:  (raw.engineCondition ?? raw.engine_condition ?? 'good') as EngineCondition,
+    costPrice:        parseFloat(raw.basePrice ?? raw.base_price ?? '0') * 0.78, // approx cost
+    salePrice:        parseFloat(raw.basePrice ?? raw.base_price ?? '0'),
     status:           statusMap[raw.status] ?? 'available',
-    riskLevel:        riskMap[raw.risk_level ?? 'LOW'] ?? 'low',
-    thumbnailUrl:     raw.thumbnail_url ?? raw.thumbnailUrl ?? '',
-    images:           VEHICLE_IMAGES[vin] ?? [raw.thumbnail_url ?? ''],
+    riskLevel:        riskMap[raw.riskLevel ?? raw.risk_level ?? 'LOW'] ?? 'low',
+    thumbnailUrl:     raw.thumbnailUrl ?? raw.thumbnail_url ?? '',
+    images:           VEHICLE_IMAGES[vin] ?? [raw.thumbnailUrl ?? raw.thumbnail_url ?? ''],
     specs: {
       transmission: raw.specs?.transmission ?? 'Automatic',
-      fuelType:     raw.specs?.fuel_type ?? raw.specs?.fuelType ?? 'Petrol',
-      bodyType:     raw.specs?.body_type ?? raw.specs?.bodyType ?? 'Sedan',
+      fuelType:     raw.specs?.fuelType ?? raw.specs?.fuel_type ?? 'Petrol',
+      bodyType:     raw.specs?.bodyType ?? raw.specs?.body_type ?? 'Sedan',
       color:        raw.specs?.color ?? 'White',
       seats:        raw.specs?.seats ?? 5,
       doors:        raw.specs?.doors ?? 4,
-      engineSize:   raw.specs?.engine_size ?? raw.specs?.engineSize ?? '2.0L',
+      engineSize:   raw.specs?.engineSize ?? raw.specs?.engine_size ?? '2.0L',
       horsepower:   raw.specs?.horsepower ?? 200,
     },
-    description:      raw.inspection_notes ?? raw.description ?? '',
-    serviceHistory:   raw.service_history ?? [],
-    createdAt:        raw.created_at ?? raw.createdAt ?? '',
-    updatedAt:        raw.updated_at ?? raw.updatedAt ?? '',
+    description:          raw.description ?? raw.inspectionNotes ?? raw.inspection_notes ?? '',
+    accidentHistoryCount: raw.accidentHistoryCount ?? raw.accident_history_count ?? 0,
+    hasFloodDamage:       raw.hasFloodDamage ?? raw.has_flood_damage ?? false,
+    inspectionNotes:      raw.inspectionNotes ?? raw.inspection_notes ?? '',
+    serviceHistory:       raw.serviceHistory ?? raw.service_history ?? [],
+    createdAt:            raw.createdAt ?? raw.created_at ?? '',
+    updatedAt:            raw.updatedAt ?? raw.updated_at ?? '',
   };
 }
 
@@ -103,16 +106,16 @@ function adaptPackage(raw: any, vehicleId: string): InsurancePackage {
     premium: ['All Comprehensive features', 'Mechanical breakdown insurance', 'Hire car while in repair', 'Gap insurance', '7-Day Money-Back Return Policy', 'Priority claims processing'],
   };
   return {
-    id:                 String(raw.package_id ?? raw.id ?? ''),
+    id:                 String(raw.packageId ?? raw.package_id ?? raw.id ?? ''),
     vehicleId,
     tier,
-    monthlyPremium:     parseFloat(raw.premium_price ?? '0'),
-    coverageLimit:      parseFloat(raw.coverage_limit ?? '0'),
-    includesReturnPolicy: raw.has_return_policy_benefit ?? false,
-    returnWindowDays:   raw.allowed_return_days ?? 0,
-    returnMileageLimit: raw.allowed_return_max_km ?? 0,
+    monthlyPremium:     parseFloat(raw.premiumPrice ?? raw.premium_price ?? '0'),
+    coverageLimit:      parseFloat(raw.coverageLimit ?? raw.coverage_limit ?? '0'),
+    includesReturnPolicy: raw.hasReturnPolicyBenefit ?? raw.has_return_policy_benefit ?? false,
+    returnWindowDays:   raw.allowedReturnDays ?? raw.allowed_return_days ?? 0,
+    returnMileageLimit: raw.allowedReturnMaxKm ?? raw.allowed_return_max_km ?? 0,
     features:           raw.features ?? featureMap[tier] ?? [],
-    isEnabled:          raw.is_active ?? true,
+    isEnabled:          raw.isActive ?? raw.is_active ?? true,
   };
 }
 
@@ -121,7 +124,7 @@ function adaptPackage(raw: any, vehicleId: string): InsurancePackage {
 export async function getVehicles(): Promise<Vehicle[]> {
   const { data } = await axiosInstance.get('/api/v1/vehicles');
   const raw = data.data ?? data;
-  return (Array.isArray(raw) ? raw : []).map(adaptVehicle);
+   return (Array.isArray(raw) ? raw : []).map(adaptVehicle);
 }
 
 export async function getVehicleById(id: string): Promise<Vehicle> {

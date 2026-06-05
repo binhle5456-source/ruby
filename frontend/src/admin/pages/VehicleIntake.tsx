@@ -2,8 +2,7 @@ import { useState } from 'react';
 import {
   Box, Typography, Paper, Grid, TextField, MenuItem,
   Switch, FormControlLabel, Button, Divider, Chip,
-  Alert, Slider, FormControl, InputLabel, Select,
-  InputAdornment, Tooltip
+  Alert, Slider, FormControl, InputLabel, Select, Tooltip
 } from '@mui/material';
 import SaveIcon from '@mui/icons-material/Save';
 import PublishIcon from '@mui/icons-material/Publish';
@@ -227,7 +226,7 @@ export default function VehicleIntake() {
                             </Typography>
                             <Slider
                               value={tierData.premium} min={50} max={500} step={5}
-                              onChange={(_, v) => setTiers(t => ({ ...t, [tier]: { ...t[tier], premium: v as number } }))}
+                              onChange={(_: Event, v: number | number[]) => setTiers(t => ({ ...t, [tier]: { ...t[tier], premium: v as number } }))}
                               valueLabelDisplay="auto"
                               sx={{ color }}
                             />
@@ -243,9 +242,9 @@ export default function VehicleIntake() {
                             </Typography>
                             <Slider
                               value={tierData.coverageLimit} min={50000} max={500000} step={10000}
-                              onChange={(_, v) => setTiers(t => ({ ...t, [tier]: { ...t[tier], coverageLimit: v as number } }))}
+                              onChange={(_: Event, v: number | number[]) => setTiers(t => ({ ...t, [tier]: { ...t[tier], coverageLimit: v as number } }))}
                               valueLabelDisplay="auto"
-                              valueLabelFormat={v => `$${(v/1000).toFixed(0)}K`}
+                              valueLabelFormat={(v: number) => `$${(v/1000).toFixed(0)}K`}
                               sx={{ color }}
                             />
                             <TextField

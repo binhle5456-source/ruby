@@ -79,7 +79,7 @@ export default function PolicyDashboard() {
       <Container maxWidth="lg" sx={{ py: 4 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3, flexWrap: 'wrap', gap: 2 }}>
           <Box>
-            <Typography variant="h4" fontWeight={800}>My Active Policy</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 800 }}>My Active Policy</Typography>
             <Typography color="text.secondary">Manage your vehicle and insurance coverage</Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, p: 0.5, bgcolor: '#F1F5F9', borderRadius: '10px' }}>
@@ -102,7 +102,7 @@ export default function PolicyDashboard() {
                   <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,22,40,0.8) 0%, transparent 60%)' }} />
                   <Box sx={{ position: 'absolute', bottom: 16, left: 20, right: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                     <Box>
-                      <Typography variant="h5" fontWeight={800} sx={{ color: '#FFF' }}>
+                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#FFF' }}>
                         {policy.vehicle.year} {policy.vehicle.make} {policy.vehicle.model}
                       </Typography>
                       <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)' }}>VIN: {policy.vehicle.vin}</Typography>
@@ -122,8 +122,8 @@ export default function PolicyDashboard() {
                       <Grid key={label} size={{ xs: 6, sm: 3 }}>
                         <Box sx={{ textAlign: 'center', p: 1.5, bgcolor: '#F8FAFC', borderRadius: '12px' }}>
                           <Box sx={{ color: '#64748B', display: 'flex', justifyContent: 'center', mb: 0.5 }}>{icon}</Box>
-                          <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
-                          <Typography variant="body2" fontWeight={700} sx={{ fontSize: '0.8rem' }}>{value}</Typography>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem' }}>{value}</Typography>
                         </Box>
                       </Grid>
                     ))}
@@ -150,7 +150,7 @@ export default function PolicyDashboard() {
             )}
 
             <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }}>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Vehicle Return</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Vehicle Return</Typography>
               {eligible ? (
                 <Box>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -178,7 +178,7 @@ export default function PolicyDashboard() {
 
             {existingReturn && (
               <Paper sx={{ p: 3, borderRadius: '16px' }}>
-                <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5 }}>Return Request Status</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Return Request Status</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2.5 }}>
                   Ref: {existingReturn.id} · {existingReturn.vehicleLabel}
                 </Typography>
@@ -195,7 +195,7 @@ export default function PolicyDashboard() {
           <Grid size={{ xs: 12, md: 4 }}>
             {policy.package && (
               <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }}>
-                <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>Coverage Details</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Coverage Details</Typography>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1.5 }}>
                   <Typography variant="body2" color="text.secondary">Plan</Typography>
                   <Chip label={policy.tier} size="small" sx={{ bgcolor: `${tierColor}15`, color: tierColor, fontWeight: 700 }} />
@@ -212,7 +212,7 @@ export default function PolicyDashboard() {
               </Paper>
             )}
             <Paper sx={{ p: 3, borderRadius: '16px' }}>
-              <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>Payment Summary</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Payment Summary</Typography>
               {[
                 ['Vehicle Cost', `$${policy.vehicleCost.toLocaleString()}`],
                 ['Insurance Premium', `$${policy.insurancePremiumPaid}/mo`],
@@ -220,13 +220,13 @@ export default function PolicyDashboard() {
               ].map(([l, v]) => (
                 <Box key={l} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                   <Typography variant="body2" color="text.secondary">{l}</Typography>
-                  <Typography variant="body2" fontWeight={600}>{v}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{v}</Typography>
                 </Box>
               ))}
               <Divider sx={{ my: 1.5 }} />
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography fontWeight={700}>Total Paid</Typography>
-                <Typography fontWeight={800} color="#0A1628">${policy.totalPaid.toLocaleString()}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>Total Paid</Typography>
+                <Typography color="#0A1628" sx={{ fontWeight: 800 }}>${policy.totalPaid.toLocaleString()}</Typography>
               </Box>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
                 Policy start: {new Date(policy.startDate).toLocaleDateString()} · Renews: {new Date(policy.endDate).toLocaleDateString()}

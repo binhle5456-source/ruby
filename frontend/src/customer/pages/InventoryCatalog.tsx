@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   Box, Container, Typography, Grid, TextField, Slider,
-  FormGroup, FormControlLabel, Checkbox, MenuItem, Select,
+  FormControlLabel, Checkbox, MenuItem, Select,
   InputLabel, FormControl, InputAdornment, Divider, Chip,
   Paper, Button, CircularProgress, Alert
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import FilterListIcon from '@mui/icons-material/FilterList';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import ShieldIcon from '@mui/icons-material/Shield';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -90,16 +89,18 @@ export default function InventoryCatalog() {
               value={search}
               onChange={e => setSearch(e.target.value)}
               fullWidth
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ color: '#64748B' }} />
-                  </InputAdornment>
-                ),
-                sx: {
-                  bgcolor: '#FFF', borderRadius: '12px',
-                  '& fieldset': { border: 'none' },
-                  boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
+              sx={{
+                bgcolor: '#FFF', borderRadius: '12px',
+                '& fieldset': { border: 'none' },
+                boxShadow: '0 4px 24px rgba(0,0,0,0.2)',
+              }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ color: '#64748B' }} />
+                    </InputAdornment>
+                  ),
                 },
               }}
             />
@@ -120,7 +121,7 @@ export default function InventoryCatalog() {
             <Paper sx={{ p: 3, borderRadius: '16px', position: 'sticky', top: 80 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <TuneIcon sx={{ color: '#0A1628' }} />
-                <Typography variant="h6" fontWeight={700}>Filters</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>Filters</Typography>
               </Box>
               <Divider sx={{ mb: 2 }} />
 
@@ -136,7 +137,7 @@ export default function InventoryCatalog() {
                   label={
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                       <ShieldIcon sx={{ fontSize: 16, color: '#00C896' }} />
-                      <Typography variant="body2" fontWeight={600} sx={{ color: '#00C896' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#00C896' }}>
                         7-Day Return Eligible
                       </Typography>
                     </Box>
@@ -159,7 +160,7 @@ export default function InventoryCatalog() {
               </FormControl>
 
               <Box sx={{ mb: 2.5 }}>
-                <Typography variant="body2" fontWeight={600} gutterBottom>Price Range</Typography>
+                <Typography variant="body2" gutterBottom sx={{ fontWeight: 600 }}>Price Range</Typography>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography variant="caption" color="text.secondary">${priceRange[0].toLocaleString()}</Typography>
                   <Typography variant="caption" color="text.secondary">${priceRange[1].toLocaleString()}</Typography>
@@ -169,7 +170,7 @@ export default function InventoryCatalog() {
               </Box>
 
               <Box sx={{ mb: 2 }}>
-                <Typography variant="body2" fontWeight={600} gutterBottom>
+                <Typography variant="body2" gutterBottom sx={{ fontWeight: 600 }}>
                   Year: {yearRange[0]} – {yearRange[1]}
                 </Typography>
                 <Slider value={yearRange} min={2010} max={2025} step={1}
@@ -187,7 +188,7 @@ export default function InventoryCatalog() {
           {/* Vehicle Grid */}
           <Grid size={{ xs: 12, md: 9 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
-              <Typography variant="h6" fontWeight={700}>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
                 {loading ? 'Loading...' : `${filtered.length} vehicles found`}
               </Typography>
               <Box sx={{ display: 'flex', gap: 1 }}>

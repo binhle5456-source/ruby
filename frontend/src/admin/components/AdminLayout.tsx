@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Box, Typography, List, ListItemButton, ListItemIcon, ListItemText,
@@ -90,8 +90,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     {item.icon}
                   </ListItemIcon>
                   <ListItemText
-                    primary={item.label}
-                    primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: active ? 600 : 400 }}
+                    primary={<Typography sx={{ fontSize: '0.875rem', fontWeight: active ? 600 : 400 }}>{item.label}</Typography>}
                   />
                   {item.badge && (
                     <Chip
@@ -121,7 +120,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <ListItemIcon sx={{ minWidth: 34, color: 'rgba(255,255,255,0.45)' }}>
               <PeopleIcon />
             </ListItemIcon>
-            <ListItemText primary="Customer Portal" primaryTypographyProps={{ fontSize: '0.875rem' }} />
+            <ListItemText primary={<Typography sx={{ fontSize: '0.875rem' }}>Customer Portal</Typography>} />
           </ListItemButton>
         </Box>
 

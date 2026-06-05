@@ -32,6 +32,9 @@ export const MOCK_VEHICLES: Vehicle[] = [
       horsepower: 203,
     },
     description: 'One-owner vehicle with full dealer service history. Non-smoker, accident-free record verified.',
+    accidentHistoryCount: 0,
+    hasFloodDamage: false,
+    inspectionNotes: 'One-owner vehicle with full dealer service history. Non-smoker, accident-free record verified.',
     serviceHistory: [
       { date: '2021-06-15', description: 'Initial service & oil change', mileageAtService: 5000 },
       { date: '2022-01-20', description: 'Major service – spark plugs, filters', mileageAtService: 15000 },
@@ -71,6 +74,9 @@ export const MOCK_VEHICLES: Vehicle[] = [
       horsepower: 174,
     },
     description: 'Reliable and fuel-efficient commuter. Regularly maintained with stamped service book.',
+    accidentHistoryCount: 0,
+    hasFloodDamage: false,
+    inspectionNotes: 'Reliable and fuel-efficient commuter. Regularly maintained with stamped service book.',
     serviceHistory: [
       { date: '2020-09-01', description: 'New vehicle delivery service', mileageAtService: 100 },
       { date: '2021-09-15', description: 'Oil & filter change', mileageAtService: 18000 },
@@ -110,6 +116,9 @@ export const MOCK_VEHICLES: Vehicle[] = [
       horsepower: 255,
     },
     description: 'Premium executive sedan with sport package. Minor wear on driver seat, otherwise excellent condition.',
+    accidentHistoryCount: 1,
+    hasFloodDamage: false,
+    inspectionNotes: 'Premium executive sedan with sport package. Minor wear on driver seat, otherwise excellent condition.',
     serviceHistory: [
       { date: '2019-12-01', description: 'First service', mileageAtService: 5000 },
       { date: '2021-01-15', description: 'Major service including coolant flush', mileageAtService: 35000 },
@@ -149,6 +158,9 @@ export const MOCK_VEHICLES: Vehicle[] = [
       horsepower: 375,
     },
     description: 'High-mileage work truck in functional condition. Engine recently serviced. Not eligible for 7-Day Return Policy.',
+    accidentHistoryCount: 0,
+    hasFloodDamage: false,
+    inspectionNotes: 'High-mileage work truck in functional condition. Engine recently serviced. Not eligible for 7-Day Return Policy.',
     serviceHistory: [
       { date: '2018-03-10', description: 'Oil change', mileageAtService: 20000 },
       { date: '2020-07-22', description: 'Transmission service', mileageAtService: 75000 },
@@ -188,6 +200,9 @@ export const MOCK_VEHICLES: Vehicle[] = [
       horsepower: 255,
     },
     description: 'Nearly-new luxury sedan with full AMG Sport package. Single owner, dealer maintained. Eligible for 7-Day Return.',
+    accidentHistoryCount: 0,
+    hasFloodDamage: false,
+    inspectionNotes: 'Nearly-new luxury sedan with full AMG Sport package. Single owner, dealer maintained. Eligible for 7-Day Return.',
     serviceHistory: [
       { date: '2022-07-01', description: 'Delivery service', mileageAtService: 200 },
       { date: '2023-06-18', description: 'Annual service A', mileageAtService: 15000 },
@@ -226,6 +241,9 @@ export const MOCK_VEHICLES: Vehicle[] = [
       horsepower: 187,
     },
     description: 'Family SUV with panoramic sunroof and BOSE sound system. Clean history, second owner.',
+    accidentHistoryCount: 0,
+    hasFloodDamage: false,
+    inspectionNotes: 'Family SUV with panoramic sunroof and BOSE sound system. Clean history, second owner.',
     serviceHistory: [
       { date: '2021-04-22', description: 'Initial service', mileageAtService: 1000 },
       { date: '2022-05-10', description: 'Oil + filter + tyre rotation', mileageAtService: 20000 },

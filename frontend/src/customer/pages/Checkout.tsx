@@ -158,7 +158,7 @@ export default function Checkout() {
                             label={label} fullWidth size="small" type={type || 'text'}
                             value={(form as any)[key]}
                             onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-                            InputLabelProps={type === 'date' ? { shrink: true } : undefined}
+                            {...(type === 'date' ? { InputLabelProps: { shrink: true } } : {})}
                           />
                         </Grid>
                       ))}
@@ -183,7 +183,7 @@ export default function Checkout() {
                           <TextField
                             label="Card Number" fullWidth size="small"
                             value={form.cardNumber}
-                            InputProps={{ startAdornment: <InputAdornment position="start"><CreditCardIcon sx={{ color: '#64748B' }} /></InputAdornment> }}
+                            slotProps={{ input: { startAdornment: <InputAdornment position="start"><CreditCardIcon sx={{ color: '#64748B' }} /></InputAdornment> } }}
                           />
                         </Grid>
                         <Grid size={{ xs: 12 }}>
@@ -232,7 +232,7 @@ export default function Checkout() {
                       ))}
                     </Box>
 
-                    <Typography variant="h5" fontWeight={800} sx={{ mb: 1 }}>Purchase Complete! 🎉</Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 800, mb: 1 }}>Purchase Complete! 🎉</Typography>
                     <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 380, mx: 'auto' }}>
                       Your <strong>{vehicle.year} {vehicle.make} {vehicle.model}</strong> is now registered
                       with your <strong style={{ color: tierColor }}>{tier}</strong> insurance plan.
@@ -314,15 +314,15 @@ export default function Checkout() {
                 ].map(([label, val]) => (
                   <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                     <Typography variant="body2" color="text.secondary">{label}</Typography>
-                    <Typography variant="body2" fontWeight={600}>{val}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{val}</Typography>
                   </Box>
                 ))}
 
                 <Divider sx={{ my: 1.5 }} />
 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                  <Typography fontWeight={700} variant="h6">Total</Typography>
-                  <Typography fontWeight={800} variant="h6" color="#0A1628">${total.toLocaleString()}</Typography>
+                  <Typography sx={{ fontWeight: 700 }} variant="h6">Total</Typography>
+                  <Typography variant="h6" color="#0A1628" sx={{ fontWeight: 800 }}>${total.toLocaleString()}</Typography>
                 </Box>
 
                 {tier === 'premium' && (
@@ -331,7 +331,7 @@ export default function Checkout() {
                     border: '1px solid #00C896', display: 'flex', gap: 1, alignItems: 'flex-start',
                   }}>
                     <CheckCircleIcon sx={{ fontSize: 16, color: '#00C896', mt: 0.25 }} />
-                    <Typography variant="caption" fontWeight={600} color="success.dark">
+                    <Typography variant="caption" color="success.dark" sx={{ fontWeight: 600 }}>
                       Includes 7-Day Money-Back Return Policy — up to {pkg.returnMileageLimit} km
                     </Typography>
                   </Box>

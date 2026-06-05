@@ -113,13 +113,14 @@ export default function VehicleIntakeListPage() {
           onChange={e => setSearch(e.target.value)}
           size="small"
           sx={{ mb: 2.5, width: 360 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: '#94A3B8', fontSize: 18 }} />
-              </InputAdornment>
-            ),
-            sx: { borderRadius: '10px' },
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: '#94A3B8', fontSize: 18 }} />
+                </InputAdornment>
+              ),
+            },
           }}
         />
 
@@ -267,8 +268,8 @@ export default function VehicleIntakeListPage() {
         onClose={() => setOpen(false)}
         maxWidth="xl"
         fullWidth
-        PaperProps={{
-          sx: {
+        sx={{
+          '& .MuiDialog-paper': {
             borderRadius: '20px',
             maxHeight: '92vh',
             background: '#F1F5F9',
