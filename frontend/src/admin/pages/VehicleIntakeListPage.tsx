@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Box, Typography, Button, Paper, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, Chip,
   Dialog, DialogContent, DialogTitle, IconButton, Tooltip,
-  TextField, InputAdornment, Stack, Avatar,
+  TextField, InputAdornment, Stack, Avatar, CircularProgress,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
@@ -12,8 +12,8 @@ import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import AdminLayout from '../components/AdminLayout';
 import VehicleIntakeForm from './VehicleIntakeForm';
-import { MOCK_VEHICLES } from '../../mock/vehicles';
-import type { RiskLevel, VehicleStatus } from '../../types/vehicle';
+import { getVehicles } from '../../api/vehicleApi';
+import type { Vehicle, RiskLevel, VehicleStatus } from '../../types/vehicle';
 
 const RISK_COLOR: Record<RiskLevel, { bg: string; color: string; label: string }> = {
   low:    { bg: '#E8FDF7', color: '#00C896', label: 'Low' },
@@ -29,10 +29,19 @@ const STATUS_COLOR: Record<VehicleStatus, { bg: string; color: string }> = {
 };
 
 export default function VehicleIntakeListPage() {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const [open, setOpen]       = useState(false);
+  const [search, setSearch]   = useState('');
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = MOCK_VEHICLES.filter(v =>
+  useEffect(() => {
+    getVehicles()
+      .then(setVehicles)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = vehicles.filter(v =>
     `${v.make} ${v.model} ${v.vin} ${v.year}`.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -77,10 +86,10 @@ export default function VehicleIntakeListPage() {
         {/* ── Stats Row ────────────────────────────── */}
         <Stack direction="row" spacing={2} sx={{ mb: 3 }}>
           {[
-            { label: 'Total Vehicles', value: MOCK_VEHICLES.length, color: '#3B82F6' },
-            { label: 'Available',      value: MOCK_VEHICLES.filter(v => v.status === 'available').length, color: '#00C896' },
-            { label: 'High Risk',      value: MOCK_VEHICLES.filter(v => v.riskLevel === 'high').length,   color: '#EF4444' },
-            { label: 'Draft',          value: MOCK_VEHICLES.filter(v => v.status === 'draft').length,     color: '#94A3B8' },
+            { label: 'Total Vehicles', value: vehicles.length, color: '#3B82F6' },
+            { label: 'Available',      value: vehicles.filter(v => v.status === 'available').length, color: '#00C896' },
+            { label: 'High Risk',      value: vehicles.filter(v => v.riskLevel === 'high').length,   color: '#EF4444' },
+            { label: 'Draft',          value: vehicles.filter(v => v.status === 'draft').length,     color: '#94A3B8' },
           ].map(stat => (
             <Paper
               key={stat.label}
@@ -115,6 +124,12 @@ export default function VehicleIntakeListPage() {
         />
 
         {/* ── Table ────────────────────────────────── */}
+        {loading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+            <CircularProgress sx={{ color: '#0A1628' }} />
+          </Box>
+        )}
+        {!loading && (
         <TableContainer
           component={Paper}
           sx={{ borderRadius: '16px', border: '1px solid #E2E8F0', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}
@@ -242,6 +257,7 @@ export default function VehicleIntakeListPage() {
             </TableBody>
           </Table>
         </TableContainer>
+        )}
       </Box>
 
       {/* ── New Vehicle Modal ─────────────────────── */}
