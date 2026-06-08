@@ -3,7 +3,7 @@ import { Box, Typography, LinearProgress, Tooltip } from '@mui/material';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import SpeedIcon from '@mui/icons-material/Speed';
 import type { Policy } from '../../types/policy';
-import { getDaysRemainingInReturnWindow, MOCK_CURRENT_ODOMETER } from '../../mock/policies';
+import { getDaysRemainingInReturnWindow, getCurrentOdometer } from '../../utils/policyUtils';
 
 interface CountdownBannerProps {
   policy: Policy;
@@ -14,7 +14,7 @@ export default function CountdownBanner({ policy }: CountdownBannerProps) {
 
   const startDate = new Date(policy.startDate).getTime();
   const endDate = startDate + policy.package.returnWindowDays * 24 * 60 * 60 * 1000;
-  const kmDriven = MOCK_CURRENT_ODOMETER - policy.vehicle.odometer;
+  const kmDriven = getCurrentOdometer(policy) - policy.vehicle.odometer;
   const kmRemaining = Math.max(0, policy.package.returnMileageLimit - kmDriven);
   const kmProgress = Math.min(100, (kmDriven / policy.package.returnMileageLimit) * 100);
   const daysTotal = policy.package.returnWindowDays;

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Box, Container, Grid, Typography, Button, Paper, TextField,
@@ -13,8 +13,10 @@ import LockIcon from '@mui/icons-material/Lock';
 import CreditCardIcon from '@mui/icons-material/CreditCard';
 import StepProgressBar from '../components/StepProgressBar';
 import CustomerLayout from '../components/CustomerLayout';
-import { MOCK_VEHICLES, getPackagesForVehicle } from '../../mock/vehicles';
-import type { InsuranceTier } from '../../types/insurance';
+import { getVehicleById, getPackagesForVehicle } from '../../api/vehicleApi';
+import { createPolicy } from '../../api/policyApi';
+import type { Vehicle } from '../../types/vehicle';
+import type { InsurancePackage, InsuranceTier } from '../../types/insurance';
 
 const STEPS = ['Personal Info', "Driver's License", 'Payment', 'Confirmation'];
 const US_STATES = ['CA', 'TX', 'NY', 'FL', 'IL', 'PA', 'OH', 'GA', 'NC', 'MI'];
@@ -25,8 +27,22 @@ export default function Checkout() {
   const navigate = useNavigate();
   const tier = (searchParams.get('tier') || 'premium') as InsuranceTier;
 
-  const vehicle = MOCK_VEHICLES.find(v => v.id === id);
-  const pkg = vehicle ? getPackagesForVehicle(vehicle.id).find(p => p.tier === tier) : null;
+  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  const [packages, setPackages] = useState<InsurancePackage[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([getVehicleById(id), getPackagesForVehicle(id)])
+      .then(([v, p]) => {
+        setVehicle(v);
+        setPackages(p);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  const pkg = packages.find(p => p.tier === tier) || null;
 
   const [step, setStep] = useState(0);
   const [licenseUploaded, setLicenseUploaded] = useState(false);
@@ -42,6 +58,16 @@ export default function Checkout() {
     expiryDate: '12/27', cvv: '•••',
   });
 
+  if (loading) {
+    return (
+      <CustomerLayout>
+        <Container sx={{ py: 8, textAlign: 'center' }}>
+          <Typography variant="h5">Loading...</Typography>
+        </Container>
+      </CustomerLayout>
+    );
+  }
+
   if (!vehicle || !pkg) {
     return (
       <CustomerLayout>
@@ -56,7 +82,23 @@ export default function Checkout() {
   const tax = Math.round(vehicle.salePrice * 0.10);
   const total = vehicle.salePrice + pkg.monthlyPremium + tax;
 
-  const handleNext = () => setStep(s => Math.min(s + 1, 3));
+  const handleNext = async () => {
+    if (step === 2) {
+      try {
+        await createPolicy({
+          userId: '1',
+          carId: vehicle.id,
+          packageId: pkg.id,
+          totalAmountPaid: total,
+        });
+        setStep(3);
+      } catch (e) {
+        console.error(e);
+      }
+    } else {
+      setStep(s => Math.min(s + 1, 3));
+    }
+  };
   const handleBack = () => setStep(s => Math.max(s - 1, 0));
 
   const tierColors: Record<InsuranceTier, string> = { basic: '#64748B', comprehensive: '#3B82F6', premium: '#00C896' };
@@ -270,7 +312,7 @@ export default function Checkout() {
                     )}
                     <Box sx={{ flexGrow: 1 }} />
                     <Button
-                      onClick={step === 2 ? handleNext : handleNext}
+                      onClick={handleNext}
                       variant="contained" color="primary"
                       sx={{ borderRadius: '10px', px: 4, fontWeight: 700 }}
                     >

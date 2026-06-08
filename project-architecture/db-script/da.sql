@@ -93,6 +93,9 @@ CREATE TABLE ruby.user_return_history (
     policy_id INT NOT NULL,
     car_vin VARCHAR(17) NOT NULL,
     
+    -- References main.return_requests(request_id)
+    request_id INT UNIQUE NOT NULL,
+
     -- Audit details captured from the SQS queue message payload
     customer_reason TEXT NOT NULL,
     current_odometer INT NOT NULL,

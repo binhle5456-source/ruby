@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Box, Typography, List, ListItemButton, ListItemIcon, ListItemText,
@@ -10,13 +10,8 @@ import FindInPageIcon from '@mui/icons-material/FindInPage';
 import ShieldIcon from '@mui/icons-material/Shield';
 import PeopleIcon from '@mui/icons-material/People';
 import LogoutIcon from '@mui/icons-material/Logout';
-import { MOCK_QUEUE_STATS } from '../../mock/return-requests';
-
-const NAV_ITEMS = [
-  { label: 'Vehicle Intake', path: '/admin', icon: <DirectionsCarIcon />, exact: true },
-  { label: 'Claims Queue', path: '/admin/claims', icon: <AssignmentIcon />, badge: MOCK_QUEUE_STATS.pendingReviews },
-  { label: 'Return Audit', path: '/admin/audit', icon: <FindInPageIcon /> },
-];
+import { getQueueStats } from '../../api/returnRequestApi';
+import type { QueueStats } from '../../api/returnRequestApi';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -24,6 +19,17 @@ interface AdminLayoutProps {
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const location = useLocation();
+  const [stats, setStats] = useState<QueueStats | null>(null);
+
+  useEffect(() => {
+    getQueueStats().then(setStats).catch(console.error);
+  }, []);
+
+  const NAV_ITEMS = [
+    { label: 'Vehicle Intake', path: '/admin', icon: <DirectionsCarIcon />, exact: true },
+    { label: 'Claims Queue', path: '/admin/claims', icon: <AssignmentIcon />, badge: stats?.pendingReviews || 0 },
+    { label: 'Return Audit', path: '/admin/audit', icon: <FindInPageIcon /> },
+  ];
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: '#F1F5F9' }}>

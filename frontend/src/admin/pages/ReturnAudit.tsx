@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box, Typography, Paper, Grid, Button, Chip, Divider,
@@ -11,9 +11,9 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import SpeedIcon from '@mui/icons-material/Speed';
 import AdminLayout from '../components/AdminLayout';
-import { MOCK_RETURN_REQUESTS } from '../../mock/return-requests';
+import { getReturnRequestById, recordDecision } from '../../api/returnRequestApi';
+import type { ReturnRequest, ReturnStatus } from '../../types/return-request';
 import { RETURN_REASON_LABELS } from '../../types/return-request';
-import type { ReturnStatus } from '../../types/return-request';
 
 const STATUS_CONFIG: Record<ReturnStatus, { label: string; color: string; bg: string }> = {
   submitted:    { label: 'Submitted',    color: '#F59E0B', bg: '#FEF3C7' },
@@ -35,7 +35,8 @@ export default function ReturnAudit() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const request = MOCK_RETURN_REQUESTS.find(r => r.id === id) || MOCK_RETURN_REQUESTS[0];
+  const [request, setRequest] = useState<ReturnRequest | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -43,12 +44,39 @@ export default function ReturnAudit() {
   const [customReason, setCustomReason] = useState('');
   const [decision, setDecision] = useState<'approved' | 'rejected' | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
+  console.log('request', request);
+  useEffect(() => {
+    if (!id) return;
+    getReturnRequestById(id)
+      .then(setRequest)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading || !request) {
+    return (
+      <AdminLayout>
+        <Box sx={{ p: 4 }}>Loading...</Box>
+      </AdminLayout>
+    );
+  }
 
   const audit = request.odometerAudit;
   const statusCfg = STATUS_CONFIG[request.status];
 
-  const handleApprove = () => { setDecision('approved'); setApproveOpen(false); };
-  const handleReject = () => { setDecision('rejected'); setRejectOpen(false); };
+  const handleApprove = async () => {
+    if (!id) return;
+    await recordDecision(id, 'APPROVED');
+    setDecision('approved');
+    setApproveOpen(false);
+  };
+
+  const handleReject = async () => {
+    if (!id) return;
+    await recordDecision(id, 'REJECTED', `${rejectionReason}. ${customReason}`);
+    setDecision('rejected');
+    setRejectOpen(false);
+  };
 
   return (
     <AdminLayout>

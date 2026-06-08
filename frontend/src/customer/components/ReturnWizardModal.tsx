@@ -10,7 +10,8 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import type { Policy } from '../../types/policy';
 import type { ReturnReason } from '../../types/return-request';
 import { RETURN_REASON_LABELS } from '../../types/return-request';
-import { MOCK_CURRENT_ODOMETER } from '../../mock/policies';
+import { getCurrentOdometer } from '../../utils/policyUtils';
+import { submitReturnRequest } from '../../api/returnRequestApi';
 
 interface ReturnWizardModalProps {
   open: boolean;
@@ -40,7 +41,19 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
 
   const handleNext = () => setStep(s => s + 1);
   const handleBack = () => setStep(s => s - 1);
-  const handleSubmit = () => setSubmitted(true);
+  const handleSubmit = async () => {
+    try {
+      await submitReturnRequest({
+        policyId: policy.id,
+        customerReason: reason,
+        returnOdometer: Number(odometer),
+        photoUrls: Object.keys(uploadedPhotos).map(k => `https://example.com/photo_${k}.jpg`),
+      });
+      setSubmitted(true);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const handleReset = () => {
     setStep(0); setReason(''); setComments('');
@@ -110,7 +123,7 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
                   value={odometer}
                   onChange={e => setOdometer(e.target.value)}
                   fullWidth required
-                  placeholder={String(MOCK_CURRENT_ODOMETER)}
+                  placeholder={String(getCurrentOdometer(policy))}
                   helperText="Enter the exact reading shown on your dashboard"
                 />
                 {kmDriven !== null && (

@@ -21,7 +21,7 @@ import { getPolicies } from '../../api/policyApi';
 import { getReturnRequests } from '../../api/returnRequestApi';
 import type { Policy } from '../../types/policy';
 import type { ReturnRequest } from '../../types/return-request';
-import { getDaysRemainingInReturnWindow, isReturnEligible } from '../../mock/policies';
+import { getDaysRemainingInReturnWindow, isReturnEligible } from '../../utils/policyUtils';
 
 // Hardcoded current user until auth is implemented
 const CURRENT_USER_ID = 1;
