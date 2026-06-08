@@ -34,11 +34,16 @@ export default function VehicleIntakeListPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadVehicles = () => {
+    setLoading(true);
     getVehicles()
       .then(setVehicles)
       .catch(console.error)
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadVehicles();
   }, []);
 
   const filtered = vehicles.filter(v =>
@@ -304,7 +309,7 @@ export default function VehicleIntakeListPage() {
         </DialogTitle>
 
         <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
-          <VehicleIntakeForm onSaved={() => setOpen(false)} />
+          <VehicleIntakeForm onSaved={() => { setOpen(false); loadVehicles(); }} />
         </DialogContent>
       </Dialog>
     </AdminLayout>

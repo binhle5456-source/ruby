@@ -145,10 +145,27 @@ export interface CreateVehiclePayload {
   year: number;
   odometer: number;
   salePrice: number;
+  accidentHistoryCount?: number;
+  hasFloodDamage?: boolean;
   inspectionNotes?: string;
+  status?: string;
 }
 
-export async function createVehicle(payload: CreateVehiclePayload): Promise<{ message: string }> {
-  const { data } = await axiosInstance.post('/api/v1/vehicles', { vehicle: payload });
-  return data;
+export async function createVehicle(payload: CreateVehiclePayload): Promise<Vehicle> {
+  const { data } = await axiosInstance.post('/api/v1/vehicles', {
+    vehicle: {
+      vin:                    payload.vin,
+      make:                   payload.make,
+      model:                  payload.model,
+      year:                   payload.year,
+      odometer:               payload.odometer,
+      sale_price:             payload.salePrice,
+      accident_history_count: payload.accidentHistoryCount ?? 0,
+      has_flood_damage:       payload.hasFloodDamage ?? false,
+      inspection_notes:       payload.inspectionNotes,
+      status:                 payload.status ?? 'AVAILABLE',
+    },
+  });
+  // Spring Boot returns ApiResponse<VehicleDto> → ruby passes it through
+  return adaptVehicle(data.data ?? data);
 }

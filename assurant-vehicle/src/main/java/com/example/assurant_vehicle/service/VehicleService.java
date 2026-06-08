@@ -1,15 +1,19 @@
 package com.example.assurant_vehicle.service;
 
+import com.example.assurant_vehicle.dto.CreateVehicleRequest;
 import com.example.assurant_vehicle.dto.InsurancePackageDto;
 import com.example.assurant_vehicle.dto.VehicleDto;
 import com.example.assurant_vehicle.entity.Car;
 import com.example.assurant_vehicle.entity.InsurancePackage;
+import com.example.assurant_vehicle.entity.InsurancePackage.PackageTier;
 import com.example.assurant_vehicle.repository.CarRepository;
 import com.example.assurant_vehicle.repository.InsurancePackageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +50,94 @@ public class VehicleService {
 
     public List<InsurancePackageDto> listPackagesForCar(Long carId) {
         return packageRepository.findByCarCarId(carId).stream().map(this::toPackageDto).toList();
+    }
+
+    // ── Create vehicle (with optional packages) ──────────────────────────────
+
+    @Transactional
+    public VehicleDto createVehicle(CreateVehicleRequest req) {
+        Car car = new Car();
+        car.setVin(req.getVin());
+        car.setMake(req.getMake());
+        car.setModel(req.getModel());
+        car.setManufactureYear(req.getYear());
+        car.setOdometerReading(req.getOdometer());
+        car.setBasePrice(req.getSalePrice());
+        car.setAccidentHistoryCount(req.getAccidentHistoryCount() != null ? req.getAccidentHistoryCount() : 0);
+        car.setHasFloodDamage(req.getHasFloodDamage() != null ? req.getHasFloodDamage() : false);
+        car.setInspectionNotes(req.getInspectionNotes());
+        car.setStatus(Car.CarStatus.AVAILABLE);
+        car.setCreatedAt(OffsetDateTime.now());
+        car.setUpdatedAt(OffsetDateTime.now());
+
+        Car saved = carRepository.save(car);
+
+        // Create packages if provided, otherwise create default three-tier packages
+        if (req.getPackages() != null && !req.getPackages().isEmpty()) {
+            req.getPackages().forEach(pc -> createPackageFromConfig(saved, pc));
+        } else {
+            createDefaultPackages(saved);
+        }
+
+        return toDto(saved);
+    }
+
+    private void createPackageFromConfig(Car car, CreateVehicleRequest.PackageConfig pc) {
+        InsurancePackage pkg = new InsurancePackage();
+        pkg.setCar(car);
+        pkg.setTier(PackageTier.valueOf(pc.getTier().toUpperCase()));
+        pkg.setPremiumPrice(pc.getPremiumPrice() != null ? pc.getPremiumPrice() : BigDecimal.ZERO);
+        pkg.setCoverageLimit(pc.getCoverageLimit() != null ? pc.getCoverageLimit() : BigDecimal.ZERO);
+        pkg.setHasReturnPolicyBenefit(pc.getHasReturnPolicyBenefit() != null ? pc.getHasReturnPolicyBenefit() : false);
+        pkg.setAllowedReturnDays(pc.getAllowedReturnDays() != null ? pc.getAllowedReturnDays() : 0);
+        pkg.setAllowedReturnMaxKm(pc.getAllowedReturnMaxKm() != null ? pc.getAllowedReturnMaxKm() : 0);
+        pkg.setIsActive(pc.getIsActive() != null ? pc.getIsActive() : true);
+        pkg.setCreatedAt(OffsetDateTime.now());
+        packageRepository.save(pkg);
+    }
+
+    private void createDefaultPackages(Car car) {
+        String riskLevel = deriveRiskLevel(car);
+
+        // BASIC – always available
+        InsurancePackage basic = new InsurancePackage();
+        basic.setCar(car);
+        basic.setTier(PackageTier.BASIC);
+        basic.setPremiumPrice(new BigDecimal("89.00"));
+        basic.setCoverageLimit(new BigDecimal("50000.00"));
+        basic.setHasReturnPolicyBenefit(false);
+        basic.setAllowedReturnDays(0);
+        basic.setAllowedReturnMaxKm(0);
+        basic.setIsActive(true);
+        basic.setCreatedAt(OffsetDateTime.now());
+        packageRepository.save(basic);
+
+        // COMPREHENSIVE – always available
+        InsurancePackage comp = new InsurancePackage();
+        comp.setCar(car);
+        comp.setTier(PackageTier.COMPREHENSIVE);
+        comp.setPremiumPrice(new BigDecimal("149.00"));
+        comp.setCoverageLimit(new BigDecimal("150000.00"));
+        comp.setHasReturnPolicyBenefit(false);
+        comp.setAllowedReturnDays(0);
+        comp.setAllowedReturnMaxKm(0);
+        comp.setIsActive(true);
+        comp.setCreatedAt(OffsetDateTime.now());
+        packageRepository.save(comp);
+
+        // PREMIUM – disabled for high-risk vehicles
+        InsurancePackage premium = new InsurancePackage();
+        premium.setCar(car);
+        premium.setTier(PackageTier.PREMIUM);
+        boolean highRisk = "HIGH".equals(riskLevel);
+        premium.setPremiumPrice(highRisk ? BigDecimal.ZERO : new BigDecimal("199.00"));
+        premium.setCoverageLimit(highRisk ? BigDecimal.ZERO : new BigDecimal("300000.00"));
+        premium.setHasReturnPolicyBenefit(!highRisk);
+        premium.setAllowedReturnDays(highRisk ? 0 : 7);
+        premium.setAllowedReturnMaxKm(highRisk ? 0 : 500);
+        premium.setIsActive(!highRisk);
+        premium.setCreatedAt(OffsetDateTime.now());
+        packageRepository.save(premium);
     }
 
     // ── Entity → DTO mappers ─────────────────────────────────────────────────

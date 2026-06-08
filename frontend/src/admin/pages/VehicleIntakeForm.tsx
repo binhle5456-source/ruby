@@ -11,6 +11,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import RiskBadge from '../components/RiskBadge';
 import type { RiskLevel, EngineCondition } from '../../types/vehicle';
 import type { InsuranceTier } from '../../types/insurance';
+import { createVehicle } from '../../api/vehicleApi';
 
 const ENGINE_CONDITIONS: EngineCondition[] = ['excellent', 'good', 'fair', 'poor'];
 const MAKES = ['Toyota', 'Honda', 'BMW', 'Mercedes-Benz', 'Ford', 'Hyundai', 'Audi', 'Nissan'];
@@ -58,6 +59,8 @@ export default function VehicleIntakeForm({ onSaved }: VehicleIntakeFormProps) {
 
   const [isActive, setIsActive] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const riskLevel = computeRisk(form.year, form.odometer);
   const currentYear = new Date().getFullYear();
@@ -72,10 +75,48 @@ export default function VehicleIntakeForm({ onSaved }: VehicleIntakeFormProps) {
     premium: { ...tiers.premium, enabled: riskLevel !== 'high' && tiers.premium.enabled },
   };
 
-  const handlePublish = () => {
-    setSaved(true);
-    // Real API call will go here
-    setTimeout(() => onSaved?.(), 1500);
+  const handlePublish = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await createVehicle({
+        vin:                  form.vin,
+        make:                 form.make,
+        model:                form.model,
+        year:                 form.year,
+        odometer:             form.odometer,
+        salePrice:            form.salePrice,
+        inspectionNotes:      '',
+        status:               isActive ? 'AVAILABLE' : 'AVAILABLE', // always AVAILABLE for now
+      });
+      setSaved(true);
+      setTimeout(() => onSaved?.(), 1500);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to create vehicle.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await createVehicle({
+        vin:     form.vin,
+        make:    form.make,
+        model:   form.model,
+        year:    form.year,
+        odometer: form.odometer,
+        salePrice: form.salePrice,
+        status:  'AVAILABLE',
+      });
+      setSaved(true);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Failed to save vehicle.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -83,6 +124,11 @@ export default function VehicleIntakeForm({ onSaved }: VehicleIntakeFormProps) {
       {saved && (
         <Alert severity="success" sx={{ mb: 3, borderRadius: '12px' }} onClose={() => setSaved(false)}>
           Vehicle saved! It will {isActive ? 'immediately appear on the customer catalog.' : 'remain in Draft status.'}
+        </Alert>
+      )}
+      {error && (
+        <Alert severity="error" sx={{ mb: 3, borderRadius: '12px' }} onClose={() => setError(null)}>
+          {error}
         </Alert>
       )}
 
@@ -293,19 +339,21 @@ export default function VehicleIntakeForm({ onSaved }: VehicleIntakeFormProps) {
               <Button
                 variant="outlined"
                 startIcon={<SaveIcon />}
-                onClick={() => setSaved(true)}
+                onClick={handleSaveDraft}
+                disabled={submitting || !form.vin}
                 sx={{ borderRadius: '10px' }}
               >
-                Save Draft
+                {submitting ? 'Saving…' : 'Save Draft'}
               </Button>
               <Button
                 variant="contained"
                 color="secondary"
                 startIcon={<PublishIcon />}
                 onClick={handlePublish}
+                disabled={submitting || !form.vin}
                 sx={{ borderRadius: '10px', color: '#0A1628' }}
               >
-                Publish to Catalog
+                {submitting ? 'Publishing…' : 'Publish to Catalog'}
               </Button>
             </Box>
           </Paper>
