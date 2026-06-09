@@ -17,11 +17,12 @@ class UserReturnHistory < ApplicationRecord
 
   # Enum values mirror the ruby.return_status PostgreSQL enum
   # Using string-backed enum so Rails does not need to create its own enum type
-  enum :status, { pending: "PENDING", approved: "APPROVED", rejected: "REJECTED" }
+  enum :status, { pending: "PENDING", under_review: "UNDER_REVIEW", approved: "APPROVED", rejected: "REJECTED" }
 
   # Validations
   validates :user_id,          presence: true
   validates :policy_id,        presence: true
+  validates :request_id,       presence: true
   validates :car_vin,          presence: true, length: { maximum: 17 }
   validates :customer_reason,  presence: true
   validates :current_odometer, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }

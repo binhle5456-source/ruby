@@ -40,6 +40,10 @@ dependencies {
 	compileOnly    'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
 
+	// ── AWS SDK v2 (Lambda invocation) ───────────────────────────────
+	implementation platform('software.amazon.awssdk:bom:2.25.70')
+	implementation 'software.amazon.awssdk:lambda'
+
 	// ── Test ─────────────────────────────────────────────────────────
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testCompileOnly    'org.projectlombok:lombok'

@@ -42,40 +42,47 @@ export default function ReturnAudit() {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [customReason, setCustomReason] = useState('');
-  const [decision, setDecision] = useState<'approved' | 'rejected' | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
   console.log('request', request);
-  useEffect(() => {
+  const loadRequest = () => {
     if (!id) return;
+    setLoading(true);
     getReturnRequestById(id)
       .then(setRequest)
       .catch(console.error)
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadRequest();
   }, [id]);
 
   if (loading || !request) {
     return (
       <AdminLayout>
-        <Box sx={{ p: 4 }}>Loading...</Box>
+        <Box sx={{ p: 4, display: 'flex', alignItems: 'center', gap: 2 }}>
+          <SpeedIcon sx={{ animation: 'spin 2s linear infinite' }} /> Loading...
+        </Box>
       </AdminLayout>
     );
   }
 
   const audit = request.odometerAudit;
   const statusCfg = STATUS_CONFIG[request.status];
+  const isUnderReview = request.status === 'under_review';
 
   const handleApprove = async () => {
     if (!id) return;
     await recordDecision(id, 'APPROVED');
-    setDecision('approved');
     setApproveOpen(false);
+    loadRequest(); // re-fetch to see under_review status immediately
   };
 
   const handleReject = async () => {
     if (!id) return;
     await recordDecision(id, 'REJECTED', `${rejectionReason}. ${customReason}`);
-    setDecision('rejected');
     setRejectOpen(false);
+    loadRequest(); // re-fetch to see under_review status immediately
   };
 
   return (
@@ -90,13 +97,16 @@ export default function ReturnAudit() {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Typography variant="h4" sx={{ fontWeight: 800 }}>Return Audit</Typography>
               <Chip
-                label={decision ? (decision === 'approved' ? 'Approved' : 'Rejected') : statusCfg.label}
+                label={statusCfg.label}
                 sx={{
-                  bgcolor: decision ? (decision === 'approved' ? '#D1FAE5' : '#FEF2F2') : statusCfg.bg,
-                  color: decision ? (decision === 'approved' ? '#10B981' : '#EF4444') : statusCfg.color,
+                  bgcolor: statusCfg.bg,
+                  color: statusCfg.color,
                   fontWeight: 700,
                 }}
               />
+              <Button size="small" variant="outlined" onClick={loadRequest} sx={{ borderRadius: '8px' }}>
+                Refresh Status
+              </Button>
             </Box>
             <Typography color="text.secondary">
               {request.id.toUpperCase()} · {request.customerName} · {request.vehicleLabel}
@@ -104,10 +114,15 @@ export default function ReturnAudit() {
           </Box>
         </Box>
 
-        {decision && (
-          <Alert severity={decision === 'approved' ? 'success' : 'error'} sx={{ mb: 3, borderRadius: '12px' }}>
-            <strong>Decision recorded: {decision === 'approved' ? 'Approved' : 'Rejected'}.</strong>{' '}
-            {decision === 'approved'
+        {isUnderReview && (
+          <Alert severity="info" sx={{ mb: 3, borderRadius: '12px' }}>
+            <strong>Processing…</strong> The decision has been queued for automated validation. Please click <strong>Refresh Status</strong> in a few seconds to see the final result.
+          </Alert>
+        )}
+        {(request.status === 'approved' || request.status === 'rejected') && (
+          <Alert severity={request.status === 'approved' ? 'success' : 'error'} sx={{ mb: 3, borderRadius: '12px' }}>
+            <strong>Decision recorded: {request.status === 'approved' ? 'Approved' : 'Rejected'}.</strong>{' '}
+            {request.status === 'approved'
               ? `Refund of $${request.refundCalculation?.totalRefund.toLocaleString()} has been initiated.`
               : `Rejection notice sent to ${request.customerName}.`}
           </Alert>
@@ -283,7 +298,7 @@ export default function ReturnAudit() {
                 Review all evidence above before making your final decision.
               </Typography>
 
-              {!decision ? (
+              {request.status === 'submitted' ? (
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                   <Button
                     variant="contained"
@@ -305,8 +320,8 @@ export default function ReturnAudit() {
                   </Button>
                 </Box>
               ) : (
-                <Alert severity={decision === 'approved' ? 'success' : 'error'} sx={{ borderRadius: '10px' }}>
-                  Decision has been recorded and cannot be undone.
+                <Alert severity={isUnderReview ? 'info' : (request.status === 'approved' ? 'success' : 'error')} sx={{ borderRadius: '10px' }}>
+                  {isUnderReview ? 'Decision is currently being processed by automated validation.' : 'Decision has been recorded and cannot be undone.'}
                 </Alert>
               )}
             </Paper>

@@ -58,7 +58,7 @@ CREATE TABLE main.policies (
 );
 
 
-CREATE TYPE main.return_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+CREATE TYPE main.return_status AS ENUM ('PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED');
 
 CREATE TABLE main.return_requests (
     request_id SERIAL PRIMARY KEY,
@@ -82,7 +82,7 @@ CREATE TABLE main.return_requests (
 
 -- Table 2: User Return History (The New Feature Audit Log)
 
-CREATE TYPE ruby.return_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED');
+CREATE TYPE ruby.return_status AS ENUM ('PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED');
 
 -- Table 2: User Return History (The New Feature Audit Log)
 CREATE TABLE ruby.user_return_history (

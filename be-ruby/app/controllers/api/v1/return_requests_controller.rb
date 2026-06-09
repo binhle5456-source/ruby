@@ -46,18 +46,25 @@ module Api
         }, status: :created
       end
 
-      # PATCH /api/v1/return_requests/:id/decision  — mock (admin approve/reject)
-      # TODO: real logic updates main.return_requests.status in Spring Boot
+      # PATCH /api/v1/return_requests/:id/decision
+      # Real logic uses SQS to communicate with Spring Boot
       def decision
+        publisher = Sqs::SqsPublisher.new
+        publisher.publish_decision_request(
+          request_id: params[:id].to_i,
+          status: rr_params[:status] || "APPROVED",
+          admin_notes: rr_params[:admin_notes]
+        )
+
         render json: {
           data: {
-            request_id:  params[:id],
-            status:      rr_params[:status] || "APPROVED",
-            admin_notes: rr_params[:admin_notes],
-            updated_at:  Time.current.iso8601
-          },
-          message: "Decision recorded (mock — real update in Spring Boot)"
-        }
+            request_id: params[:id],
+            status: "UNDER_REVIEW",
+            message: "Decision queued for processing"
+          }
+        }, status: :accepted
+      rescue => e
+        render json: { error: e.message }, status: :internal_server_error
       end
 
       private

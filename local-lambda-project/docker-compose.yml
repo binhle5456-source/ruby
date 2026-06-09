@@ -5,7 +5,7 @@ services:
     ports:
       - "4566:4566"
     environment:
-      - SERVICES=lambda,iam,s3,sqs
+      - SERVICES=lambda,iam,s3,sqs,sts
       - DEBUG=1
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

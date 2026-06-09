@@ -56,6 +56,6 @@ public class ReturnRequest {
     private OffsetDateTime updatedAt;
 
     public enum ReturnStatus {
-        PENDING, APPROVED, REJECTED
+        PENDING, UNDER_REVIEW, APPROVED, REJECTED
     }
 }
