@@ -74,7 +74,9 @@ module Api
       end
 
       def rr_params
-        params.permit(
+        # Use `fetch` or `require` on the automatically wrapped `:return_request` key
+        # to avoid triggering "unpermitted parameters" warnings for root keys like `:id`.
+        params.fetch(:return_request, params).permit(
           :policy_id, :customer_reason, :return_odometer,
           :status, :admin_notes, photo_urls: []
         )

@@ -31,7 +31,7 @@ public class LambdaInvokerService {
 
     public LambdaValidationResult invokeDecisionValidator(ReturnRequest request, String status, String adminNotes) {
         try {
-            Thread.sleep(4000); // sleep for 4s to demonstrate the polling of sqs
+            Thread.sleep(10000); // sleep for 4s to demonstrate the polling of sqs
             Policy policy = request.getPolicy();
             Car car = policy != null ? policy.getCar() : null;
             InsurancePackage pkg = policy != null ? policy.getInsurancePackage() : null;

@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "rdbg",
+      "name": "Debug Rails Server",
+      "request": "launch",
+      "script": "bin/rails",
+      "args": ["server"],
+      "askingParameters": false
+    },
+    {
+      "type": "rdbg",
+      "name": "Attach to Existing Process",
+      "request": "attach"
+    }
+  ]
+}
