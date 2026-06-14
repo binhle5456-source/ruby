@@ -47,13 +47,20 @@ module Api
       # PATCH /api/v1/return_requests/:id/decision
       # Proxies directly to Spring Boot for real DB update
       def decision
-        body = {
-          status:      rr_params[:status] || "APPROVED",
+        publisher = Sqs::SqsPublisher.new
+        publisher.publish_decision_request(
+          request_id: params[:id].to_i,
+          status: rr_params[:status] || "APPROVED",
           admin_notes: rr_params[:admin_notes]
-        }.compact
+        )
 
-        data = spring.patch("/api/v1/return_requests/#{params[:id]}/decision", body)
-        render json: data
+        render json: {
+          data: {
+            request_id: params[:id],
+            status: "UNDER_REVIEW",
+            message: "Decision queued for processing"
+          }
+        }, status: :accepted
       rescue => e
         render json: { error: e.message }, status: :internal_server_error
       end
