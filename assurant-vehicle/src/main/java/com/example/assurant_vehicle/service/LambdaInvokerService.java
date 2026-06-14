@@ -41,7 +41,7 @@ public class LambdaInvokerService {
             payload.put("adminIntentStatus", status);
             payload.put("adminNotes", adminNotes);
             payload.put("policyId", policy != null ? policy.getPolicyId() : null);
-            payload.put("policyStatus", policy != null ? policy.getStatus().name() : null);
+            payload.put("policyStatus", policy != null ? policy.getStatus() : null);
             payload.put("policyStartDate", policy != null && policy.getCoverageStartDate() != null ? policy.getCoverageStartDate().toString() : null);
             payload.put("allowedReturnDays", pkg != null && pkg.getAllowedReturnDays() != null ? pkg.getAllowedReturnDays() : 0);
             payload.put("returnOdometer", request.getReturnOdometerReading() != null ? request.getReturnOdometerReading() : 0);

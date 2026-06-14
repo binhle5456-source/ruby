@@ -195,7 +195,7 @@ public class ReturnRequestService {
                 .vehicleLabel(carLabel)
                 .comments(rr.getCustomerReason())
                 .returnOdometer(returnOdometer)
-                .status(rr.getStatus().name())
+                .status(rr.getStatus())
                 .urgencyScore(urgencyScore)
                 .daysElapsed(daysElapsed)
                 .submittedAt(rr.getCreatedAt() != null ? rr.getCreatedAt().toString() : null)

@@ -93,7 +93,7 @@ public class PolicyService {
                 .totalAmountPaid(p.getTotalAmountPaid() != null ? p.getTotalAmountPaid().toPlainString() : "0.00")
                 .coverageStartDate(p.getCoverageStartDate() != null ? p.getCoverageStartDate().toString() : null)
                 .coverageEndDate(p.getCoverageEndDate() != null ? p.getCoverageEndDate().toString() : null)
-                .status(p.getStatus() != null ? p.getStatus().name() : "ACTIVE")
+                .status(p.getStatus() != null ? p.getStatus() : "ACTIVE")
                 .createdAt(p.getCreatedAt() != null ? p.getCreatedAt().toString() : null)
                 .updatedAt(p.getUpdatedAt() != null ? p.getUpdatedAt().toString() : null)
                 .build();

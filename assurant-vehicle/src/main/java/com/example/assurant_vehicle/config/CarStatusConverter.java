@@ -14,7 +14,7 @@ public class CarStatusConverter implements AttributeConverter<Car.CarStatus, Str
 
     @Override
     public String convertToDatabaseColumn(Car.CarStatus status) {
-        return status != null ? status.name() : null;
+        return status != null ? status : null;
     }
 
     @Override

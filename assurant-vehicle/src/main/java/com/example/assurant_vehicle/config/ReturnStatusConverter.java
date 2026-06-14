@@ -9,7 +9,7 @@ public class ReturnStatusConverter implements AttributeConverter<ReturnRequest.R
 
     @Override
     public String convertToDatabaseColumn(ReturnRequest.ReturnStatus status) {
-        return status != null ? status.name() : null;
+        return status != null ? status : null;
     }
 
     @Override

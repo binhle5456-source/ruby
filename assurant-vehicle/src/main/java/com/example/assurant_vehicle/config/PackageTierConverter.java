@@ -9,7 +9,7 @@ public class PackageTierConverter implements AttributeConverter<InsurancePackage
 
     @Override
     public String convertToDatabaseColumn(InsurancePackage.PackageTier tier) {
-        return tier != null ? tier.name() : null;
+        return tier != null ? tier : null;
     }
 
     @Override
