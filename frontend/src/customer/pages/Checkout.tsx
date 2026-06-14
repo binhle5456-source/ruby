@@ -30,6 +30,7 @@ export default function Checkout() {
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [packages, setPackages] = useState<InsurancePackage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [confirmedPolicyId, setConfirmedPolicyId] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -85,12 +86,13 @@ export default function Checkout() {
   const handleNext = async () => {
     if (step === 2) {
       try {
-        await createPolicy({
+        const result = await createPolicy({
           userId: '1',
           carId: vehicle.id,
           packageId: pkg.id,
           totalAmountPaid: total,
         });
+        setConfirmedPolicyId(result.data.policyNumber ?? result.data.policy_id);
         setStep(3);
       } catch (e) {
         console.error(e);
@@ -298,7 +300,7 @@ export default function Checkout() {
 
                     <Box sx={{ p: 2, bgcolor: '#F8FAFC', borderRadius: '12px', display: 'inline-block' }}>
                       <Typography variant="caption" color="text.secondary">
-                        Policy ID: <strong>POL-{Math.floor(Math.random() * 90000 + 10000)}</strong> · Confirmation sent to {form.email}
+                        Policy ID: <strong>{confirmedPolicyId || 'Generating...'}</strong> · Confirmation sent to {form.email}
                       </Typography>
                     </Box>
                   </Box>

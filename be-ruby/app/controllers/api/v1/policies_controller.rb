@@ -21,24 +21,19 @@ module Api
         render json: { error: e.message }, status: :bad_gateway
       end
 
-      # POST /api/v1/policies  — mock (checkout flow)
-      # TODO: real logic creates main.policies record in Spring Boot
+      # POST /api/v1/policies — proxies to Spring Boot (real checkout persistence)
       def create
-        render json: {
-          data: {
-            policy_id:            SecureRandom.uuid,
-            policy_number:        "POL-#{SecureRandom.hex(4).upcase}",
-            user_id:              policy_params[:user_id],
-            car_id:               policy_params[:car_id],
-            package_id:           policy_params[:package_id],
-            total_amount_paid:    policy_params[:total_amount_paid],
-            coverage_start_date:  Time.current.iso8601,
-            coverage_end_date:    (Time.current + 1.year).iso8601,
-            status:               "ACTIVE",
-            created_at:           Time.current.iso8601
-          },
-          message: "Policy created (mock — real checkout logic pending)"
-        }, status: :created
+        body = {
+          userId:          policy_params[:user_id].to_i,
+          carId:           policy_params[:car_id].to_i,
+          packageId:       policy_params[:package_id].to_i,
+          totalAmountPaid: policy_params[:total_amount_paid].to_f
+        }.compact
+
+        data = spring.post("/api/v1/policies", body)
+        render json: data, status: :created
+      rescue => e
+        render json: { error: e.message }, status: :bad_gateway
       end
 
       private

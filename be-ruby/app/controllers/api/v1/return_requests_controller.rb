@@ -29,40 +29,31 @@ module Api
         render json: { error: e.message }, status: :bad_gateway
       end
 
-      # POST /api/v1/return_requests  — mock (customer submits return)
-      # TODO: real logic in Spring Boot: validates policy, creates main.return_requests row
+      # POST /api/v1/return_requests — proxies to Spring Boot (real persistence)
       def create
-        render json: {
-          data: {
-            request_id:      SecureRandom.uuid,
-            policy_id:       rr_params[:policy_id],
-            customer_reason: rr_params[:customer_reason],
-            return_odometer: rr_params[:return_odometer],
-            photo_urls:      rr_params[:photo_urls] || [],
-            status:          "PENDING",
-            created_at:      Time.current.iso8601
-          },
-          message: "Return request submitted (mock — real validation in Spring Boot)"
-        }, status: :created
+        body = {
+          policyId:        rr_params[:policy_id].to_i,
+          customerReason:  rr_params[:customer_reason],
+          returnOdometer:  rr_params[:return_odometer].to_i,
+          photoUrls:       rr_params[:photo_urls] || []
+        }.compact
+
+        data = spring.post("/api/v1/return_requests", body)
+        render json: data, status: :created
+      rescue => e
+        render json: { error: e.message }, status: :bad_gateway
       end
 
       # PATCH /api/v1/return_requests/:id/decision
-      # Real logic uses SQS to communicate with Spring Boot
+      # Proxies directly to Spring Boot for real DB update
       def decision
-        publisher = Sqs::SqsPublisher.new
-        publisher.publish_decision_request(
-          request_id: params[:id].to_i,
-          status: rr_params[:status] || "APPROVED",
+        body = {
+          status:      rr_params[:status] || "APPROVED",
           admin_notes: rr_params[:admin_notes]
-        )
+        }.compact
 
-        render json: {
-          data: {
-            request_id: params[:id],
-            status: "UNDER_REVIEW",
-            message: "Decision queued for processing"
-          }
-        }, status: :accepted
+        data = spring.patch("/api/v1/return_requests/#{params[:id]}/decision", body)
+        render json: data
       rescue => e
         render json: { error: e.message }, status: :internal_server_error
       end

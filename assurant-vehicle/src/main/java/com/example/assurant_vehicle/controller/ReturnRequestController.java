@@ -1,6 +1,7 @@
 package com.example.assurant_vehicle.controller;
 
 import com.example.assurant_vehicle.dto.ApiResponse;
+import com.example.assurant_vehicle.dto.CreateReturnRequestRequest;
 import com.example.assurant_vehicle.dto.QueueStatsDto;
 import com.example.assurant_vehicle.dto.ReturnRequestDto;
 import com.example.assurant_vehicle.entity.ReturnRequest;
@@ -14,8 +15,7 @@ import java.util.Map;
 
 /**
  * REST controller for main.return_requests.
- * GET operations (including /stats) read real data via ReturnRequestService.
- * POST and PATCH are mocked — real logic will be implemented later.
+ * All operations now read and write real data via ReturnRequestService.
  */
 @RestController
 @RequestMapping("/api/v1/return_requests")
@@ -59,22 +59,28 @@ public class ReturnRequestController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // ── POST /api/v1/return_requests — mock ───────────────────────────────────
+    // ── POST /api/v1/return_requests — real persistence ───────────────────────
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createRequest(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.status(201).body(Map.of(
-                "message", "Return request submitted (mock — real validation pending)",
-                "data", Map.of("request_id", System.currentTimeMillis(), "status", "PENDING")
-        ));
+    public ResponseEntity<?> createRequest(@RequestBody CreateReturnRequestRequest request) {
+        try {
+            ReturnRequestDto created = returnRequestService.createReturnRequest(request);
+            return ResponseEntity.status(201).body(ApiResponse.ok(created));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
-    // ── PATCH /api/v1/return_requests/{id}/decision — mock ────────────────────
+    // ── PATCH /api/v1/return_requests/{id}/decision — real decision recording ──
     @PatchMapping("/{id}/decision")
-    public ResponseEntity<Map<String, Object>> recordDecision(@PathVariable Long id,
-                                                               @RequestBody Map<String, Object> body) {
-        return ResponseEntity.ok(Map.of(
-                "message", "Decision recorded (mock — real update pending)",
-                "data", Map.of("request_id", id, "status", body.getOrDefault("status", "APPROVED"))
-        ));
+    public ResponseEntity<?> recordDecision(@PathVariable Long id,
+                                            @RequestBody Map<String, Object> body) {
+        try {
+            String status = (String) body.getOrDefault("status", "APPROVED");
+            String adminNotes = (String) body.get("admin_notes");
+            ReturnRequestDto updated = returnRequestService.recordDecision(id, status, adminNotes);
+            return ResponseEntity.ok(ApiResponse.ok(updated));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.assurant_vehicle.controller;
 
 import com.example.assurant_vehicle.dto.ApiResponse;
+import com.example.assurant_vehicle.dto.CreatePolicyRequest;
 import com.example.assurant_vehicle.dto.PolicyDto;
 import com.example.assurant_vehicle.service.PolicyService;
 import lombok.RequiredArgsConstructor;
@@ -12,8 +13,7 @@ import java.util.Map;
 
 /**
  * REST controller for main.policies.
- * GET operations read real data via PolicyService (JPA + PostgreSQL main schema).
- * POST is mocked — real checkout logic will be implemented later.
+ * All operations now read and write real data via PolicyService (JPA + PostgreSQL main schema).
  */
 @RestController
 @RequestMapping("/api/v1/policies")
@@ -42,15 +42,15 @@ public class PolicyController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // ── POST /api/v1/policies — mock ──────────────────────────────────────────
+    // ── POST /api/v1/policies — real checkout persistence ─────────────────────
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createPolicy(@RequestBody Map<String, Object> body) {
-        return ResponseEntity.status(201).body(Map.of(
-                "message", "Policy created (mock — real checkout logic pending)",
-                "data", Map.of(
-                        "policy_id", "POL-" + System.currentTimeMillis(),
-                        "status", "ACTIVE"
-                )
-        ));
+    public ResponseEntity<?> createPolicy(@RequestBody CreatePolicyRequest request) {
+        try {
+            PolicyDto created = policyService.createPolicy(request);
+            return ResponseEntity.status(201).body(ApiResponse.ok(created));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }
+

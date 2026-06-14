@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box, Container, Grid, Typography, Button, Paper, Chip,
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   Tooltip, Divider, Alert, List, ListItem, ListItemIcon, ListItemText,
-  CircularProgress
+  CircularProgress, IconButton, Collapse, Badge,
 } from '@mui/material';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import DownloadIcon from '@mui/icons-material/Download';
@@ -13,6 +14,10 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ShieldIcon from '@mui/icons-material/Shield';
 import SpeedIcon from '@mui/icons-material/Speed';
 import PolicyIcon from '@mui/icons-material/Policy';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import VerifiedIcon from '@mui/icons-material/Verified';
+import HistoryIcon from '@mui/icons-material/History';
 import CountdownBanner from '../components/CountdownBanner';
 import ReturnWizardModal from '../components/ReturnWizardModal';
 import StatusTracker from '../components/StatusTracker';
@@ -26,13 +31,288 @@ import { getDaysRemainingInReturnWindow, isReturnEligible } from '../../utils/po
 // Hardcoded current user until auth is implemented
 const CURRENT_USER_ID = 1;
 
+const tierColors: Record<string, string> = {
+  premium: '#00C896',
+  comprehensive: '#3B82F6',
+  basic: '#64748B',
+};
+
+const statusColors: Record<string, { bg: string; text: string; label: string }> = {
+  active:      { bg: '#DCFCE7', text: '#16A34A', label: 'Active' },
+  terminated:  { bg: '#FEE2E2', text: '#DC2626', label: 'Terminated' },
+  expired:     { bg: '#FEF3C7', text: '#D97706', label: 'Expired' },
+};
+
+// ── Per-row expandable detail panel ──────────────────────────────────────────
+interface PolicyRowProps {
+  policy: Policy;
+  existingReturn?: ReturnRequest;
+  onInitiateReturn: (p: Policy) => void;
+}
+
+function PolicyRow({ policy, existingReturn, onInitiateReturn }: PolicyRowProps) {
+  const [open, setOpen] = useState(false);
+  const eligible = isReturnEligible(policy);
+  const daysLeft = getDaysRemainingInReturnWindow(policy);
+  const tierColor = tierColors[policy.tier] ?? '#64748B';
+  const statusMeta = statusColors[policy.status] ?? statusColors.active;
+
+  return (
+    <>
+      <TableRow
+        hover
+        onClick={() => setOpen(!open)}
+        sx={{
+          cursor: 'pointer',
+          '& > *': { borderBottom: 'unset' },
+          bgcolor: open ? 'rgba(0,200,150,0.04)' : 'transparent',
+          transition: 'background 0.2s',
+        }}
+      >
+        {/* Expand toggle */}
+        <TableCell sx={{ width: 40, pr: 0 }}>
+          <IconButton size="small" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+            {open ? <KeyboardArrowUpIcon fontSize="small" /> : <KeyboardArrowDownIcon fontSize="small" />}
+          </IconButton>
+        </TableCell>
+
+        {/* Vehicle thumbnail + label */}
+        <TableCell>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            {policy.vehicle?.thumbnailUrl ? (
+              <Box
+                component="img"
+                src={policy.vehicle.thumbnailUrl}
+                alt={policy.vehicle.model}
+                sx={{ width: 64, height: 44, objectFit: 'cover', borderRadius: '8px', flexShrink: 0 }}
+              />
+            ) : (
+              <Box sx={{ width: 64, height: 44, borderRadius: '8px', bgcolor: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <DirectionsCarIcon sx={{ color: '#94A3B8' }} />
+              </Box>
+            )}
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                {policy.vehicle ? `${policy.vehicle.year} ${policy.vehicle.make} ${policy.vehicle.model}` : 'Vehicle unavailable'}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                VIN: {policy.vehicle?.vin ?? '—'}
+              </Typography>
+            </Box>
+          </Box>
+        </TableCell>
+
+        {/* Policy number */}
+        <TableCell>
+          <Typography variant="body2" sx={{ fontWeight: 600, fontFamily: 'monospace', fontSize: '0.78rem' }}>
+            {policy.id}
+          </Typography>
+        </TableCell>
+
+        {/* Tier */}
+        <TableCell>
+          <Chip
+            label={policy.tier.charAt(0).toUpperCase() + policy.tier.slice(1)}
+            size="small"
+            sx={{ bgcolor: `${tierColor}18`, color: tierColor, fontWeight: 700, borderRadius: '6px' }}
+          />
+        </TableCell>
+
+        {/* Status */}
+        <TableCell>
+          <Chip
+            label={statusMeta.label}
+            size="small"
+            sx={{ bgcolor: statusMeta.bg, color: statusMeta.text, fontWeight: 700, borderRadius: '6px' }}
+          />
+        </TableCell>
+
+        {/* Coverage period */}
+        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+          <Typography variant="caption" color="text.secondary">
+            {new Date(policy.startDate).toLocaleDateString()} →{' '}
+            {new Date(policy.endDate).toLocaleDateString()}
+          </Typography>
+        </TableCell>
+
+        {/* Return eligibility / action */}
+        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+          {existingReturn ? (
+            <Chip label="Return Pending" size="small" color="warning" sx={{ fontWeight: 700 }} />
+          ) : eligible ? (
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<UndoIcon />}
+              onClick={() => onInitiateReturn(policy)}
+              sx={{
+                bgcolor: '#00C896',
+                color: '#0A1628',
+                fontWeight: 700,
+                borderRadius: '8px',
+                whiteSpace: 'nowrap',
+                '&:hover': { bgcolor: '#00B085' },
+              }}
+            >
+              Return ({daysLeft}d left)
+            </Button>
+          ) : (
+            <Tooltip
+              title={
+                policy.tier !== 'premium'
+                  ? 'Return policy only available with Premium tier'
+                  : daysLeft === 0
+                  ? '7-day return window has expired'
+                  : 'Mileage limit exceeded'
+              }
+              placement="left"
+            >
+              <span>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  disabled
+                  startIcon={<BlockIcon />}
+                  sx={{ borderRadius: '8px', pointerEvents: 'none', whiteSpace: 'nowrap' }}
+                >
+                  Not Eligible
+                </Button>
+              </span>
+            </Tooltip>
+          )}
+        </TableCell>
+      </TableRow>
+
+      {/* ── Expanded detail row ──────────────────────────────────────────────── */}
+      <TableRow>
+        <TableCell colSpan={7} sx={{ py: 0, bgcolor: '#F8FAFC', borderBottom: open ? '1px solid #E2E8F0' : 'none' }}>
+          <Collapse in={open} timeout="auto" unmountOnExit>
+            <Box sx={{ p: 3 }}>
+              <Grid container spacing={3}>
+                {/* Left: vehicle image + quick stats */}
+                <Grid size={{ xs: 12, md: 5 }}>
+                  {policy.vehicle?.thumbnailUrl && (
+                    <Box
+                      component="img"
+                      src={policy.vehicle.thumbnailUrl}
+                      alt={policy.vehicle.model}
+                      sx={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: '14px', mb: 2 }}
+                    />
+                  )}
+                  <Grid container spacing={1.5}>
+                    {[
+                      { icon: <SpeedIcon />, label: 'Odometer', value: `${(policy.vehicle?.odometer ?? 0).toLocaleString()} km` },
+                      { icon: <PolicyIcon />, label: 'Policy ID', value: policy.id },
+                      { icon: <ShieldIcon />, label: 'Coverage', value: policy.package ? `$${policy.package.coverageLimit.toLocaleString()}` : 'N/A' },
+                      { icon: <CheckCircleIcon />, label: 'Status', value: policy.status.toUpperCase() },
+                    ].map(({ icon, label, value }) => (
+                      <Grid key={label} size={{ xs: 6 }}>
+                        <Box sx={{ textAlign: 'center', p: 1.5, bgcolor: '#FFF', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
+                          <Box sx={{ color: '#64748B', display: 'flex', justifyContent: 'center', mb: 0.5 }}>{icon}</Box>
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.78rem' }}>{value}</Typography>
+                        </Box>
+                      </Grid>
+                    ))}
+                  </Grid>
+                  <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
+                    <Button variant="outlined" startIcon={<DownloadIcon />} size="small" sx={{ borderRadius: '8px', fontSize: '0.75rem' }}>
+                      Policy PDF
+                    </Button>
+                    <Button variant="outlined" startIcon={<DirectionsCarIcon />} size="small" sx={{ borderRadius: '8px', fontSize: '0.75rem' }}>
+                      Bill of Sale
+                    </Button>
+                  </Box>
+                </Grid>
+
+                {/* Right: coverage + payment + countdown + return status */}
+                <Grid size={{ xs: 12, md: 7 }}>
+                  {/* Return window countdown */}
+                  {policy.tier === 'premium' && daysLeft > 0 && (
+                    <Box sx={{ mb: 2 }}>
+                      <CountdownBanner policy={policy} />
+                    </Box>
+                  )}
+
+                  {policy.tier !== 'premium' && (
+                    <Alert severity="info" sx={{ borderRadius: '10px', mb: 2 }}>
+                      <strong>No Return Policy.</strong> Upgrade to Premium to get 7-Day Money-Back.
+                    </Alert>
+                  )}
+
+                  {/* Coverage details */}
+                  {policy.package && (
+                    <Paper sx={{ p: 2.5, borderRadius: '12px', mb: 2, border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
+                        Coverage Details
+                        <Chip label={policy.tier} size="small" sx={{ ml: 1, bgcolor: `${tierColor}18`, color: tierColor, fontWeight: 700 }} />
+                      </Typography>
+                      <List dense disablePadding>
+                        {policy.package.features.map((f, i) => (
+                          <ListItem key={i} disableGutters sx={{ py: 0.3 }}>
+                            <ListItemIcon sx={{ minWidth: 22 }}>
+                              <CheckCircleIcon sx={{ fontSize: 13, color: tierColor }} />
+                            </ListItemIcon>
+                            <ListItemText primary={<Typography variant="caption">{f}</Typography>} />
+                          </ListItem>
+                        ))}
+                      </List>
+                    </Paper>
+                  )}
+
+                  {/* Payment summary */}
+                  <Paper sx={{ p: 2.5, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>Payment Summary</Typography>
+                    {[
+                      ['Vehicle Cost', `$${policy.vehicleCost.toLocaleString()}`],
+                      ['Insurance Premium', `$${policy.insurancePremiumPaid}/mo`],
+                      ['Tax & Fees', `$${policy.taxAmount.toLocaleString()}`],
+                    ].map(([l, v]) => (
+                      <Box key={l} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.75 }}>
+                        <Typography variant="caption" color="text.secondary">{l}</Typography>
+                        <Typography variant="caption" sx={{ fontWeight: 600 }}>{v}</Typography>
+                      </Box>
+                    ))}
+                    <Divider sx={{ my: 1 }} />
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>Total Paid</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#0A1628' }}>${policy.totalPaid.toLocaleString()}</Typography>
+                    </Box>
+                  </Paper>
+
+                  {/* Existing return status */}
+                  {existingReturn && (
+                    <Paper sx={{ p: 2.5, borderRadius: '12px', mt: 2, border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>Return Request Status</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+                        Ref: {existingReturn.id} · {existingReturn.vehicleLabel}
+                      </Typography>
+                      <StatusTracker status={existingReturn.status} />
+                      {existingReturn.status === 'approved' && (
+                        <Alert severity="success" sx={{ mt: 1.5, borderRadius: '8px' }}>
+                          Refund of <strong>${existingReturn.refundCalculation?.totalRefund.toLocaleString()}</strong> will be processed within 5–7 business days.
+                        </Alert>
+                      )}
+                    </Paper>
+                  )}
+                </Grid>
+              </Grid>
+            </Box>
+          </Collapse>
+        </TableCell>
+      </TableRow>
+    </>
+  );
+}
+
+// ── Main Policy Dashboard ────────────────────────────────────────────────────
 export default function PolicyDashboard() {
   const navigate = useNavigate();
   const [returnModalOpen, setReturnModalOpen] = useState(false);
-  const [policies, setPolicies]       = useState<Policy[]>([]);
+  const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
+  const [policies, setPolicies] = useState<Policy[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
-  const [loading, setLoading]         = useState(true);
-  const [activeView, setActiveView]   = useState<'premium' | 'comprehensive'>('premium');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -44,7 +324,10 @@ export default function PolicyDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  const policy = policies.find(p => p.tier === activeView) ?? policies[0];
+  const handleInitiateReturn = (policy: Policy) => {
+    setSelectedPolicy(policy);
+    setReturnModalOpen(true);
+  };
 
   if (loading) {
     return (
@@ -56,188 +339,180 @@ export default function PolicyDashboard() {
     );
   }
 
-  if (!policy) {
+  if (policies.length === 0) {
     return (
       <CustomerLayout>
         <Container sx={{ py: 8, textAlign: 'center' }}>
-          <Typography variant="h5">No active policies found.</Typography>
-          <Button onClick={() => navigate('/customer')} sx={{ mt: 2 }}>Browse Vehicles</Button>
+          <Box sx={{ mb: 3, display: 'flex', justifyContent: 'center' }}>
+            <Box sx={{ width: 80, height: 80, borderRadius: '50%', bgcolor: '#F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <PolicyIcon sx={{ fontSize: 40, color: '#94A3B8' }} />
+            </Box>
+          </Box>
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>No active policies found</Typography>
+          <Typography color="text.secondary" sx={{ mb: 3 }}>
+            Browse our inventory and select a vehicle to get started.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => navigate('/customer')}
+            sx={{ borderRadius: '10px', bgcolor: '#0A1628', '&:hover': { bgcolor: '#1E3A5F' } }}
+            startIcon={<DirectionsCarIcon />}
+          >
+            Browse Vehicles
+          </Button>
         </Container>
       </CustomerLayout>
     );
   }
 
-  const eligible  = isReturnEligible(policy);
-  const daysLeft  = getDaysRemainingInReturnWindow(policy);
-  const existingReturn = returnRequests.find(r => r.policyId === policy.id || r.userId === String(CURRENT_USER_ID));
-
-  const tierColors: Record<string, string> = { premium: '#00C896', comprehensive: '#3B82F6', basic: '#64748B' };
-  const tierColor = tierColors[policy.tier] || '#64748B';
+  const activePolicies = policies.filter(p => p.status === 'active');
+  const otherPolicies  = policies.filter(p => p.status !== 'active');
+  const eligibleCount  = activePolicies.filter(isReturnEligible).length;
 
   return (
     <CustomerLayout>
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3, flexWrap: 'wrap', gap: 2 }}>
-          <Box>
-            <Typography variant="h4" sx={{ fontWeight: 800 }}>My Active Policy</Typography>
-            <Typography color="text.secondary">Manage your vehicle and insurance coverage</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1, p: 0.5, bgcolor: '#F1F5F9', borderRadius: '10px' }}>
-            {(['premium', 'comprehensive'] as const).map(v => (
-              <Button key={v} size="small" onClick={() => setActiveView(v)}
-                sx={{ borderRadius: '8px', bgcolor: activeView === v ? '#FFF' : 'transparent', boxShadow: activeView === v ? '0 1px 4px rgba(0,0,0,0.1)' : 'none', color: activeView === v ? '#0A1628' : '#94A3B8', fontWeight: 600, px: 2, '&:hover': { bgcolor: activeView === v ? '#FFF' : 'rgba(0,0,0,0.04)' } }}>
-                {v.charAt(0).toUpperCase() + v.slice(1)} Plan
-              </Button>
-            ))}
-          </Box>
+      <Box sx={{ bgcolor: '#F8FAFC', minHeight: '100vh' }}>
+        {/* ── Header ─────────────────────────────────────────────────────────── */}
+        <Box sx={{ bgcolor: '#0A1628', pt: 5, pb: 6 }}>
+          <Container maxWidth="lg">
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
+              <Box>
+                <Typography variant="h4" sx={{ fontWeight: 800, color: '#FFF', mb: 0.5 }}>
+                  My Vehicles & Policies
+                </Typography>
+                <Typography sx={{ color: 'rgba(255,255,255,0.6)' }}>
+                  Manage your vehicles, insurance coverage, and return requests
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
+                <Button
+                  variant="outlined"
+                  startIcon={<DirectionsCarIcon />}
+                  onClick={() => navigate('/customer')}
+                  sx={{ borderRadius: '10px', borderColor: 'rgba(255,255,255,0.3)', color: '#FFF', '&:hover': { borderColor: '#FFF', bgcolor: 'rgba(255,255,255,0.08)' } }}
+                >
+                  Browse More
+                </Button>
+              </Box>
+            </Box>
+
+            {/* Stats bar */}
+            <Box sx={{ display: 'flex', gap: 2, mt: 4, flexWrap: 'wrap' }}>
+              {[
+                { icon: <DirectionsCarIcon />, label: 'Total Vehicles', value: policies.length, color: '#00C896' },
+                { icon: <VerifiedIcon />, label: 'Active Policies', value: activePolicies.length, color: '#3B82F6' },
+                { icon: <UndoIcon />, label: 'Return Eligible', value: eligibleCount, color: '#F59E0B' },
+                { icon: <HistoryIcon />, label: 'Return Requests', value: returnRequests.length, color: '#8B5CF6' },
+              ].map(({ icon, label, value, color }) => (
+                <Paper
+                  key={label}
+                  sx={{
+                    flex: '1 1 160px', p: 2.5, borderRadius: '16px',
+                    bgcolor: 'rgba(255,255,255,0.06)', backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    display: 'flex', gap: 1.5, alignItems: 'center',
+                  }}
+                >
+                  <Box sx={{ color, display: 'flex' }}>{icon}</Box>
+                  <Box>
+                    <Typography sx={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                      {label}
+                    </Typography>
+                    <Typography sx={{ color: '#FFF', fontWeight: 800, fontSize: '1.5rem', lineHeight: 1.2 }}>
+                      {value}
+                    </Typography>
+                  </Box>
+                </Paper>
+              ))}
+            </Box>
+          </Container>
         </Box>
 
-        <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 8 }}>
-            {policy.vehicle && (
-              <Paper sx={{ borderRadius: '20px', overflow: 'hidden', mb: 3 }}>
-                <Box sx={{ position: 'relative' }}>
-                  <Box component="img" src={policy.vehicle.thumbnailUrl} alt={policy.vehicle.model}
-                    sx={{ width: '100%', height: 220, objectFit: 'cover', display: 'block' }} />
-                  <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(10,22,40,0.8) 0%, transparent 60%)' }} />
-                  <Box sx={{ position: 'absolute', bottom: 16, left: 20, right: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-                    <Box>
-                      <Typography variant="h5" sx={{ fontWeight: 800, color: '#FFF' }}>
-                        {policy.vehicle.year} {policy.vehicle.make} {policy.vehicle.model}
-                      </Typography>
-                      <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.75)' }}>VIN: {policy.vehicle.vin}</Typography>
-                    </Box>
-                    <Chip label={`${policy.tier.charAt(0).toUpperCase() + policy.tier.slice(1)} Plan`}
-                      sx={{ bgcolor: tierColor, color: '#fff', fontWeight: 700 }} />
-                  </Box>
-                </Box>
-                <Box sx={{ p: 3 }}>
-                  <Grid container spacing={2}>
-                    {[
-                      { icon: <SpeedIcon />, label: 'Odometer', value: `${policy.vehicle.odometer.toLocaleString()} km` },
-                      { icon: <PolicyIcon />, label: 'Policy ID', value: policy.id },
-                      { icon: <ShieldIcon />, label: 'Coverage', value: policy.package ? `$${policy.package.coverageLimit.toLocaleString()}` : 'N/A' },
-                      { icon: <CheckCircleIcon />, label: 'Status', value: policy.status.toUpperCase() },
-                    ].map(({ icon, label, value }) => (
-                      <Grid key={label} size={{ xs: 6, sm: 3 }}>
-                        <Box sx={{ textAlign: 'center', p: 1.5, bgcolor: '#F8FAFC', borderRadius: '12px' }}>
-                          <Box sx={{ color: '#64748B', display: 'flex', justifyContent: 'center', mb: 0.5 }}>{icon}</Box>
-                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 700, fontSize: '0.8rem' }}>{value}</Typography>
-                        </Box>
-                      </Grid>
-                    ))}
-                  </Grid>
-                  <Box sx={{ display: 'flex', gap: 1.5, mt: 2.5, flexWrap: 'wrap' }}>
-                    <Button variant="outlined" startIcon={<DownloadIcon />} size="small" sx={{ borderRadius: '10px' }}>
-                      Insurance Policy (PDF)
-                    </Button>
-                    <Button variant="outlined" startIcon={<DirectionsCarIcon />} size="small" sx={{ borderRadius: '10px' }}>
-                      Bill of Sale (PDF)
-                    </Button>
-                  </Box>
-                </Box>
-              </Paper>
-            )}
-
-            {policy.tier === 'premium' && daysLeft > 0 && (
-              <Box sx={{ mb: 3 }}><CountdownBanner policy={policy} /></Box>
-            )}
-            {policy.tier !== 'premium' && (
-              <Alert severity="info" sx={{ borderRadius: '14px', mb: 3 }}>
-                <strong>Comprehensive Plan.</strong> This plan does not include the 7-Day Money-Back Return Policy.
-              </Alert>
-            )}
-
-            <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Vehicle Return</Typography>
-              {eligible ? (
-                <Box>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    You are within your 7-day risk-free return window. Initiate a return request now.
-                  </Typography>
-                  <Button variant="contained" color="secondary" startIcon={<UndoIcon />}
-                    onClick={() => setReturnModalOpen(true)}
-                    sx={{ fontWeight: 700, color: '#0A1628', borderRadius: '10px' }}>
-                    Initiate Return Request
-                  </Button>
-                </Box>
-              ) : (
-                <Box>
-                  <Tooltip title={policy.tier !== 'premium' ? 'Return policy requires the Premium insurance tier.' : daysLeft === 0 ? 'Your 7-day return window has expired.' : 'Mileage limit exceeded.'} placement="top">
-                    <span>
-                      <Button variant="outlined" disabled startIcon={<BlockIcon />} sx={{ borderRadius: '10px', pointerEvents: 'none' }}>Return Vehicle</Button>
-                    </span>
-                  </Tooltip>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                    {policy.tier !== 'premium' ? '⚠️ Return policy only available with Premium tier.' : daysLeft === 0 ? '⚠️ Your 7-day return window has expired.' : '⚠️ Mileage limit exceeded.'}
-                  </Typography>
-                </Box>
-              )}
-            </Paper>
-
-            {existingReturn && (
-              <Paper sx={{ p: 3, borderRadius: '16px' }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Return Request Status</Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2.5 }}>
-                  Ref: {existingReturn.id} · {existingReturn.vehicleLabel}
-                </Typography>
-                <StatusTracker status={existingReturn.status} />
-                {existingReturn.status === 'approved' && (
-                  <Alert severity="success" sx={{ mt: 2, borderRadius: '10px' }}>
-                    Refund of <strong>${existingReturn.refundCalculation?.totalRefund.toLocaleString()}</strong> will be processed within 5–7 business days.
-                  </Alert>
-                )}
-              </Paper>
-            )}
-          </Grid>
-
-          <Grid size={{ xs: 12, md: 4 }}>
-            {policy.package && (
-              <Paper sx={{ p: 3, borderRadius: '16px', mb: 3 }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Coverage Details</Typography>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1.5 }}>
-                  <Typography variant="body2" color="text.secondary">Plan</Typography>
-                  <Chip label={policy.tier} size="small" sx={{ bgcolor: `${tierColor}15`, color: tierColor, fontWeight: 700 }} />
-                </Box>
-                <Divider sx={{ my: 1.5 }} />
-                <List dense disablePadding>
-                  {policy.package.features.map((f, i) => (
-                    <ListItem key={i} disableGutters sx={{ py: 0.4 }}>
-                      <ListItemIcon sx={{ minWidth: 24 }}><CheckCircleIcon sx={{ fontSize: 14, color: tierColor }} /></ListItemIcon>
-                      <ListItemText primary={<Typography variant="caption">{f}</Typography>} />
-                    </ListItem>
-                  ))}
-                </List>
-              </Paper>
-            )}
-            <Paper sx={{ p: 3, borderRadius: '16px' }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Payment Summary</Typography>
-              {[
-                ['Vehicle Cost', `$${policy.vehicleCost.toLocaleString()}`],
-                ['Insurance Premium', `$${policy.insurancePremiumPaid}/mo`],
-                ['Tax & Fees', `$${policy.taxAmount.toLocaleString()}`],
-              ].map(([l, v]) => (
-                <Box key={l} sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="body2" color="text.secondary">{l}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{v}</Typography>
-                </Box>
-              ))}
-              <Divider sx={{ my: 1.5 }} />
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography sx={{ fontWeight: 700 }}>Total Paid</Typography>
-                <Typography color="#0A1628" sx={{ fontWeight: 800 }}>${policy.totalPaid.toLocaleString()}</Typography>
+        <Container maxWidth="lg" sx={{ py: 4 }}>
+          {/* ── Active Policies Table ─────────────────────────────────────────── */}
+          {activePolicies.length > 0 && (
+            <Box sx={{ mb: 4 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                <VerifiedIcon sx={{ color: '#16A34A' }} />
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>Active Vehicles</Typography>
+                <Badge badgeContent={activePolicies.length} color="success" sx={{ ml: 0.5 }} />
               </Box>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                Policy start: {new Date(policy.startDate).toLocaleDateString()} · Renews: {new Date(policy.endDate).toLocaleDateString()}
-              </Typography>
-            </Paper>
-          </Grid>
-        </Grid>
-      </Container>
 
-      {policy && (
-        <ReturnWizardModal open={returnModalOpen} onClose={() => setReturnModalOpen(false)} policy={policy} />
+              <TableContainer component={Paper} sx={{ borderRadius: '16px', boxShadow: '0 1px 8px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+                <Table>
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                      <TableCell sx={{ width: 40 }} />
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Vehicle</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Policy ID</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Plan</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Status</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Coverage Period</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: '#374151' }}>Action</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {activePolicies.map(policy => (
+                      <PolicyRow
+                        key={policy.id}
+                        policy={policy}
+                        existingReturn={returnRequests.find(
+                          r => r.policyId === policy.id || r.userId === String(CURRENT_USER_ID)
+                        )}
+                        onInitiateReturn={handleInitiateReturn}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
+          )}
+
+          {/* ── Other Policies (terminated / expired) ───────────────────────── */}
+          {otherPolicies.length > 0 && (
+            <Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                <HistoryIcon sx={{ color: '#94A3B8' }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, color: '#64748B' }}>Policy History</Typography>
+              </Box>
+
+              <TableContainer component={Paper} sx={{ borderRadius: '16px', boxShadow: '0 1px 8px rgba(0,0,0,0.08)', overflow: 'hidden', opacity: 0.85 }}>
+                <Table>
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                      <TableCell sx={{ width: 40 }} />
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Vehicle</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Policy ID</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Plan</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Status</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Coverage Period</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: '#374151' }}>Action</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {otherPolicies.map(policy => (
+                      <PolicyRow
+                        key={policy.id}
+                        policy={policy}
+                        existingReturn={returnRequests.find(r => r.policyId === policy.id)}
+                        onInitiateReturn={handleInitiateReturn}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
+          )}
+        </Container>
+      </Box>
+
+      {/* ── Return Wizard Modal ─────────────────────────────────────────────── */}
+      {selectedPolicy && (
+        <ReturnWizardModal
+          open={returnModalOpen}
+          onClose={() => { setReturnModalOpen(false); setSelectedPolicy(null); }}
+          policy={selectedPolicy}
+        />
       )}
     </CustomerLayout>
   );

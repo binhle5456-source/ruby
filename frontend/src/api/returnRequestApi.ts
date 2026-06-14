@@ -95,14 +95,19 @@ export interface SubmitReturnPayload {
   photoUrls?: string[];
 }
 
-export async function submitReturnRequest(payload: SubmitReturnPayload): Promise<{ message: string }> {
+export async function submitReturnRequest(payload: SubmitReturnPayload): Promise<{ message: string; requestId: string }> {
   const { data } = await axiosInstance.post('/api/v1/return_requests', {
     policy_id:       payload.policyId,
     customer_reason: payload.customerReason,
     return_odometer: payload.returnOdometer,
     photo_urls:      payload.photoUrls ?? [],
   });
-  return data;
+  // Spring Boot now returns ApiResponse<ReturnRequestDto> — extract the real id
+  const inner = data.data ?? data;
+  return {
+    message: data.message ?? 'Return request submitted',
+    requestId: String(inner.id ?? inner.request_id ?? inner.requestId ?? ''),
+  };
 }
 
 export async function recordDecision(id: string, status: 'APPROVED' | 'REJECTED', adminNotes?: string): Promise<{ message: string }> {
@@ -112,3 +117,4 @@ export async function recordDecision(id: string, status: 'APPROVED' | 'REJECTED'
   });
   return data;
 }
+

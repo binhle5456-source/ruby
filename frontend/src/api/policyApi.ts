@@ -73,12 +73,21 @@ export interface CreatePolicyPayload {
   totalAmountPaid: number;
 }
 
-export async function createPolicy(payload: CreatePolicyPayload): Promise<{ message: string; data: { policy_id: string } }> {
+export async function createPolicy(payload: CreatePolicyPayload): Promise<{ message: string; data: { policy_id: string; policyNumber?: string } }> {
   const { data } = await axiosInstance.post('/api/v1/policies', {
     user_id:          payload.userId,
     car_id:           payload.carId,
     package_id:       payload.packageId,
     total_amount_paid: payload.totalAmountPaid,
   });
-  return data;
+  // Spring Boot now returns ApiResponse<PolicyDto> — normalise to a consistent shape
+  const inner = data.data ?? data;
+  return {
+    message: data.message ?? 'Policy created',
+    data: {
+      policy_id: String(inner.policy_id ?? inner.policyId ?? inner.id ?? ''),
+      policyNumber: inner.policy_number ?? inner.policyNumber,
+    },
+  };
 }
+

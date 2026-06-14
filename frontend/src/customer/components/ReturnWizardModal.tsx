@@ -34,6 +34,7 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
   const [odometer, setOdometer] = useState('');
   const [uploadedPhotos, setUploadedPhotos] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [requestId, setRequestId] = useState('');
 
   const kmDriven = odometer ? Number(odometer) - policy.vehicle.odometer : null;
   const withinLimit = kmDriven !== null && kmDriven <= policy.package.returnMileageLimit;
@@ -43,12 +44,13 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
   const handleBack = () => setStep(s => s - 1);
   const handleSubmit = async () => {
     try {
-      await submitReturnRequest({
+      const result = await submitReturnRequest({
         policyId: policy.id,
         customerReason: reason,
         returnOdometer: Number(odometer),
         photoUrls: Object.keys(uploadedPhotos).map(k => `https://example.com/photo_${k}.jpg`),
       });
+      setRequestId(result.requestId);
       setSubmitted(true);
     } catch (e) {
       console.error(e);
@@ -57,7 +59,7 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
 
   const handleReset = () => {
     setStep(0); setReason(''); setComments('');
-    setOdometer(''); setUploadedPhotos({}); setSubmitted(false);
+    setOdometer(''); setUploadedPhotos({}); setSubmitted(false); setRequestId('');
     onClose();
   };
 
@@ -243,7 +245,7 @@ export default function ReturnWizardModal({ open, onClose, policy }: ReturnWizar
               Your return request has been received and is now under review by our underwriting team.
               You'll receive an email update within 24–48 hours.
             </Typography>
-            <Chip label="Reference: RR-00892" color="default" sx={{ fontWeight: 700 }} />
+            <Chip label={requestId ? `Reference: RR-${requestId}` : 'Processing...'} color="default" sx={{ fontWeight: 700 }} />
             <Button onClick={handleReset} variant="contained" color="primary" sx={{ mt: 1 }}>
               Back to Dashboard
             </Button>

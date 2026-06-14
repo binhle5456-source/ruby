@@ -1,11 +1,14 @@
 package com.example.assurant_vehicle.service;
 
+import com.example.assurant_vehicle.dto.CreateReturnRequestRequest;
 import com.example.assurant_vehicle.dto.ReturnRequestDto;
 import com.example.assurant_vehicle.dto.QueueStatsDto;
-import com.example.assurant_vehicle.entity.ReturnRequest;
-import com.example.assurant_vehicle.entity.Policy;
 import com.example.assurant_vehicle.entity.Car;
 import com.example.assurant_vehicle.entity.InsurancePackage;
+import com.example.assurant_vehicle.entity.Policy;
+import com.example.assurant_vehicle.entity.ReturnRequest;
+import com.example.assurant_vehicle.repository.CarRepository;
+import com.example.assurant_vehicle.repository.PolicyRepository;
 import com.example.assurant_vehicle.repository.ReturnRequestRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,7 @@ import java.util.Optional;
  * Service for main.return_requests.
  * Reads real data, computes derived fields (urgency score, days elapsed,
  * odometer audit, refund calculation) and maps to DTOs.
+ * Also handles real creation and decision recording.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,6 +33,8 @@ import java.util.Optional;
 public class ReturnRequestService {
 
     private final ReturnRequestRepository returnRequestRepository;
+    private final PolicyRepository policyRepository;
+    private final CarRepository carRepository;
 
     // ── RESTOCKING_FEE_PERCENT: 3% of vehicle price ──────────────────────────
     private static final BigDecimal RESTOCKING_RATE = new BigDecimal("0.03");
@@ -53,7 +59,7 @@ public class ReturnRequestService {
         BigDecimal refundValue = returnRequestRepository.sumApprovedRefundValueThisMonth();
         if (refundValue == null) refundValue = BigDecimal.ZERO;
 
-        // Urgent = PENDING requests older than 3 days (urgency ≥ 8)
+        // Urgent = PENDING requests older than 3 days (urgency >= 8)
         long urgent = returnRequestRepository.findByStatus(ReturnRequest.ReturnStatus.PENDING).stream()
                 .filter(r -> daysElapsed(r.getCreatedAt()) >= 3)
                 .count();
@@ -64,6 +70,96 @@ public class ReturnRequestService {
                 .totalRefundsThisMonth((int) approvedThisMonth)
                 .totalRefundValueThisMonth(refundValue.intValue())
                 .build();
+    }
+
+    /**
+     * Creates a new return request from a customer submission.
+     * Validates the policy exists, then persists the request and marks the car as PENDING_RETURN.
+     */
+    @Transactional
+    public ReturnRequestDto createReturnRequest(CreateReturnRequestRequest req) {
+        Policy policy = policyRepository.findById(req.getPolicyId())
+                .orElseThrow(() -> new IllegalArgumentException("Policy not found: " + req.getPolicyId()));
+
+        if (policy.getStatus() != Policy.PolicyStatus.ACTIVE) {
+            throw new IllegalStateException("Policy is not active — status: " + policy.getStatus());
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+
+        ReturnRequest rr = new ReturnRequest();
+        rr.setPolicy(policy);
+        rr.setCustomerReason(req.getCustomerReason());
+        rr.setReturnOdometerReading(req.getReturnOdometer());
+        rr.setPhotoUrls(req.getPhotoUrls());
+        rr.setStatus(ReturnRequest.ReturnStatus.PENDING);
+        rr.setCreatedAt(now);
+        rr.setUpdatedAt(now);
+
+        ReturnRequest saved = returnRequestRepository.save(rr);
+
+        // Mark car as PENDING_RETURN
+        Car car = policy.getCar();
+        if (car != null) {
+            car.setStatus(Car.CarStatus.PENDING_RETURN);
+            car.setUpdatedAt(now);
+            carRepository.save(car);
+        }
+
+        return toDto(saved);
+    }
+
+    /**
+     * Records an admin decision (APPROVED or REJECTED) on a return request.
+     * On APPROVED: terminates the policy and marks the car as RETURNED.
+     * On REJECTED: reverts the car to SOLD status.
+     */
+    @Transactional
+    public ReturnRequestDto recordDecision(Long requestId, String status, String adminNotes) {
+        ReturnRequest rr = returnRequestRepository.findById(requestId)
+                .orElseThrow(() -> new IllegalArgumentException("Return request not found: " + requestId));
+
+        ReturnRequest.ReturnStatus newStatus;
+        try {
+            newStatus = ReturnRequest.ReturnStatus.valueOf(status.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid status: " + status);
+        }
+
+        OffsetDateTime now = OffsetDateTime.now();
+        rr.setStatus(newStatus);
+        rr.setAdminNotes(adminNotes);
+        rr.setProcessedAt(now);
+        rr.setUpdatedAt(now);
+
+        ReturnRequest saved = returnRequestRepository.save(rr);
+
+        Policy policy = rr.getPolicy();
+        Car car = policy != null ? policy.getCar() : null;
+
+        if (newStatus == ReturnRequest.ReturnStatus.APPROVED) {
+            // Terminate the policy
+            if (policy != null) {
+                policy.setStatus(Policy.PolicyStatus.TERMINATED_BY_RETURN);
+                policy.setUpdatedAt(now);
+                policyRepository.save(policy);
+            }
+            // Mark car as RETURNED
+            if (car != null) {
+                car.setStatus(Car.CarStatus.RETURNED);
+                car.setUpdatedAt(now);
+                carRepository.save(car);
+            }
+        } else if (newStatus == ReturnRequest.ReturnStatus.REJECTED) {
+            // Revert car to SOLD status
+            if (car != null) {
+                car.setStatus(Car.CarStatus.SOLD);
+                car.setUpdatedAt(now);
+                carRepository.save(car);
+            }
+        }
+
+        return toDto(saved);
     }
 
     // ── Entity → DTO mapper ──────────────────────────────────────────────────
