@@ -9,7 +9,7 @@ public class PolicyStatusConverter implements AttributeConverter<Policy.PolicySt
 
     @Override
     public String convertToDatabaseColumn(Policy.PolicyStatus status) {
-        return status != null ? status : null;
+        return status != null ? status.name() : null;
     }
 
     @Override
