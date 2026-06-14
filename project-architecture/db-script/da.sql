@@ -116,3 +116,86 @@ CREATE TABLE ruby.users (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- ── Transactional Outbox: main schema (Java producer) ───────────────────────
+--
+-- Every SQS message published by the Java service is first written here
+-- inside the same DB transaction as the business change.
+-- Apache Camel OutboxRelayRoute polls PENDING rows and dispatches to SQS.
+
+CREATE TYPE main.outbox_status AS ENUM ('PENDING', 'SENT', 'FAILED');
+
+CREATE TABLE main.outbox_messages (
+    id               BIGSERIAL           PRIMARY KEY,
+
+    -- Target SQS queue (e.g. 'return-decision-results')
+    queue_name       VARCHAR(255)        NOT NULL,
+
+    -- Raw JSON body to send to SQS, exactly as serialized
+    payload          TEXT                NOT NULL,
+
+    -- Used as MessageDeduplicationId on FIFO queues to prevent
+    -- double-delivery when the relay retries a failed row
+    idempotency_key  UUID                NOT NULL DEFAULT gen_random_uuid(),
+
+    -- Lifecycle status (audit trail — rows are never deleted)
+    status           main.outbox_status  NOT NULL DEFAULT 'PENDING',
+
+    created_at       TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    sent_at          TIMESTAMPTZ,            -- set when relay delivers to SQS
+    failed_at        TIMESTAMPTZ,            -- set when retry_count >= max_retries
+
+    -- Retry tracking
+    retry_count      INT                 NOT NULL DEFAULT 0,
+    last_error       TEXT,                   -- last exception message
+
+    -- Optional traceability (which business entity triggered this message)
+    aggregate_type   VARCHAR(100),           -- e.g. 'ReturnRequest'
+    aggregate_id     VARCHAR(100)            -- e.g. '42'
+);
+
+-- Relay polling index: fast lookup of PENDING rows in insertion order
+CREATE INDEX idx_main_outbox_pending
+    ON main.outbox_messages (status, created_at)
+    WHERE status = 'PENDING';
+
+-- Enforce idempotency_key uniqueness across all rows
+CREATE UNIQUE INDEX idx_main_outbox_idem
+    ON main.outbox_messages (idempotency_key);
+
+
+-- ── Transactional Outbox: ruby schema (Ruby producer) ───────────────────────
+--
+-- Every SQS message published by the Ruby service is first written here
+-- inside the same ActiveRecord transaction as the business change.
+-- Sidekiq OutboxRelayJob polls PENDING rows and dispatches to SQS.
+
+CREATE TYPE ruby.outbox_status AS ENUM ('PENDING', 'SENT', 'FAILED');
+
+CREATE TABLE ruby.outbox_messages (
+    id               BIGSERIAL           PRIMARY KEY,
+
+    queue_name       VARCHAR(255)        NOT NULL,
+    payload          TEXT                NOT NULL,
+    idempotency_key  UUID                NOT NULL DEFAULT gen_random_uuid(),
+
+    status           ruby.outbox_status  NOT NULL DEFAULT 'PENDING',
+
+    created_at       TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    sent_at          TIMESTAMPTZ,
+    failed_at        TIMESTAMPTZ,
+
+    retry_count      INT                 NOT NULL DEFAULT 0,
+    last_error       TEXT,
+
+    aggregate_type   VARCHAR(100),
+    aggregate_id     VARCHAR(100)
+);
+
+CREATE INDEX idx_ruby_outbox_pending
+    ON ruby.outbox_messages (status, created_at)
+    WHERE status = 'PENDING';
+
+CREATE UNIQUE INDEX idx_ruby_outbox_idem
+    ON ruby.outbox_messages (idempotency_key);

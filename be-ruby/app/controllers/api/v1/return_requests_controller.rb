@@ -45,20 +45,33 @@ module Api
       end
 
       # PATCH /api/v1/return_requests/:id/decision
-      # Proxies directly to Spring Boot for real DB update
+      #
+      # Transactional Outbox Pattern:
+      #   The SQS message is NOT sent directly here. Instead, a PENDING row is
+      #   inserted into ruby.outbox_messages inside a DB transaction. OutboxRelayJob
+      #   (Sidekiq) picks it up and dispatches it to SQS, guaranteeing no message
+      #   is lost even if the process crashes between the DB write and the SQS call.
       def decision
-        publisher = Sqs::SqsPublisher.new
-        publisher.publish_decision_request(
-          request_id: params[:id].to_i,
-          status: rr_params[:status] || "APPROVED",
-          admin_notes: rr_params[:admin_notes]
-        )
+        payload = {
+          requestId:  params[:id].to_i,
+          status:     rr_params[:status] || "APPROVED",
+          adminNotes: rr_params[:admin_notes]
+        }.to_json
+
+        ActiveRecord::Base.transaction do
+          OutboxMessage.enqueue!(
+            queue_name:     "return-decision-requests",
+            payload:        payload,
+            aggregate_type: "ReturnRequest",
+            aggregate_id:   params[:id].to_s
+          )
+        end
 
         render json: {
           data: {
             request_id: params[:id],
-            status: "UNDER_REVIEW",
-            message: "Decision queued for processing"
+            status:     "UNDER_REVIEW",
+            message:    "Decision queued for processing"
           }
         }, status: :accepted
       rescue => e
