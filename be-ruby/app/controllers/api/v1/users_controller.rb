@@ -47,7 +47,7 @@ module Api
       private
 
       def user_params
-        params.permit(:email, :password, :full_name, :phone_number)
+        params.fetch(:user, params).permit(:email, :password, :full_name, :phone_number)
       end
     end
   end

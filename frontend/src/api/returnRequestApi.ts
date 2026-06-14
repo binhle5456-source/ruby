@@ -19,42 +19,42 @@ function adaptReturnRequest(raw: any): ReturnRequest {
   };
 
   return {
-    id:            raw.id ?? String(raw.request_id ?? ''),
-    policyId:      raw.policy_id ?? '',
-    userId:        raw.user_id ?? '',
-    customerName:  raw.customer_name ?? '',
-    vehicleId:     raw.vehicle_id ?? '',
-    vehicleVin:    raw.vehicle_vin ?? '',
-    vehicleLabel:  raw.vehicle_label ?? '',
+    id:            raw.id ?? String(raw.request_id ?? raw.requestId ?? ''),
+    policyId:      String(raw.policyId ?? raw.policy_id ?? ''),
+    userId:        String(raw.userId ?? raw.user_id ?? ''),
+    customerName:  String(raw.customerName ?? raw.customer_name ?? ''),
+    vehicleId:     String(raw.vehicleId ?? raw.vehicle_id ?? ''),
+    vehicleVin:    String(raw.vehicleVin ?? raw.vehicle_vin ?? ''),
+    vehicleLabel:  String(raw.vehicleLabel ?? raw.vehicle_label ?? ''),
     reason:        (raw.reason ?? 'other') as ReturnReason,
     comments:      raw.comments ?? '',
-    returnOdometer: raw.return_odometer ?? 0,
-    submittedAt:   raw.submitted_at ?? '',
+    returnOdometer: raw.returnOdometer ?? raw.return_odometer ?? 0,
+    submittedAt:   raw.submittedAt ?? raw.submitted_at ?? '',
     status:        statusMap[raw.status ?? 'PENDING'] ?? 'submitted',
-    urgencyScore:  raw.urgency_score ?? 5,
-    daysElapsed:   raw.days_elapsed ?? 0,
-    odometerAudit: raw.odometer_audit
+    urgencyScore:  raw.urgencyScore ?? raw.urgency_score ?? 5,
+    daysElapsed:   raw.daysElapsed ?? raw.days_elapsed ?? 0,
+    odometerAudit: raw.odometerAudit || raw.odometer_audit
       ? {
-          intakeOdometer:   raw.odometer_audit.intake_odometer ?? 0,
-          returnOdometer:   raw.odometer_audit.return_odometer ?? 0,
-          kilometersDriven: raw.odometer_audit.kilometers_driven ?? 0,
-          withinLimit:      raw.odometer_audit.within_limit ?? true,
-          limitKm:          raw.odometer_audit.limit_km ?? 500,
+          intakeOdometer:   (raw.odometerAudit || raw.odometer_audit).intakeOdometer ?? (raw.odometerAudit || raw.odometer_audit).intake_odometer ?? 0,
+          returnOdometer:   (raw.odometerAudit || raw.odometer_audit).returnOdometer ?? (raw.odometerAudit || raw.odometer_audit).return_odometer ?? 0,
+          kilometersDriven: (raw.odometerAudit || raw.odometer_audit).kilometersDriven ?? (raw.odometerAudit || raw.odometer_audit).kilometers_driven ?? 0,
+          withinLimit:      (raw.odometerAudit || raw.odometer_audit).withinLimit ?? (raw.odometerAudit || raw.odometer_audit).within_limit ?? true,
+          limitKm:          (raw.odometerAudit || raw.odometer_audit).limitKm ?? (raw.odometerAudit || raw.odometer_audit).limit_km ?? 500,
         }
       : { intakeOdometer: 0, returnOdometer: 0, kilometersDriven: 0, withinLimit: true, limitKm: 500 },
-    intakePhotos:  raw.intake_photos ?? [],
-    returnPhotos:  raw.return_photos ?? [],
-    adminNotes:    raw.admin_notes,
-    rejectionReason: raw.rejection_reason,
-    refundCalculation: raw.refund_calculation
+    intakePhotos:  raw.intakePhotos ?? raw.intake_photos ?? [],
+    returnPhotos:  raw.returnPhotos ?? raw.return_photos ?? [],
+    adminNotes:    raw.adminNotes ?? raw.admin_notes,
+    rejectionReason: raw.rejectionReason ?? raw.rejection_reason,
+    refundCalculation: raw.refundCalculation || raw.refund_calculation
       ? {
-          vehicleCost:           raw.refund_calculation.vehicle_cost ?? 0,
-          restockingFee:         raw.refund_calculation.restocking_fee ?? 0,
-          proRataInsuranceRefund: raw.refund_calculation.pro_rata_insurance_refund ?? 0,
-          totalRefund:           raw.refund_calculation.total_refund ?? 0,
+          vehicleCost:           (raw.refundCalculation || raw.refund_calculation).vehicleCost ?? (raw.refundCalculation || raw.refund_calculation).vehicle_cost ?? 0,
+          restockingFee:         (raw.refundCalculation || raw.refund_calculation).restockingFee ?? (raw.refundCalculation || raw.refund_calculation).restocking_fee ?? 0,
+          proRataInsuranceRefund: (raw.refundCalculation || raw.refund_calculation).proRataInsuranceRefund ?? (raw.refundCalculation || raw.refund_calculation).pro_rata_insurance_refund ?? 0,
+          totalRefund:           (raw.refundCalculation || raw.refund_calculation).totalRefund ?? (raw.refundCalculation || raw.refund_calculation).total_refund ?? 0,
         }
       : undefined,
-    resolvedAt: raw.resolved_at,
+    resolvedAt: raw.resolvedAt ?? raw.resolved_at,
   };
 }
 

@@ -19,36 +19,44 @@ async function adaptPolicy(raw: any): Promise<Policy> {
     11: 'comprehensive',
   };
 
+  const carId = String(raw.carId ?? raw.car_id ?? '');
+  const packageId = String(raw.packageId ?? raw.package_id ?? '');
+  const rawPkgId = raw.packageId ?? raw.package_id;
+  const totalAmountPaidStr = String(raw.totalAmountPaid ?? raw.total_amount_paid ?? '0');
+
   // Attempt to fetch vehicle + package for enriched policy
   let vehicle;
   let pkg;
+  
   try {
-    vehicle = await getVehicleById(String(raw.car_id));
-    const packages = await getPackagesForVehicle(String(raw.car_id));
-    pkg = packages.find(p => p.id === String(raw.package_id)) ?? packages[0];
-  } catch {
-    // Fallback — vehicle/package not found
-    vehicle = undefined as any;
-    pkg = undefined as any;
+    if (carId) {
+      vehicle = await getVehicleById(carId);
+      const packages = await getPackagesForVehicle(carId);
+      pkg = packages.find(p => String(p.id) === packageId) ?? packages[0];
+    }
+  } catch (err) {
+    console.error('Failed to fetch vehicle or package for policy adaptation:', err);
+    vehicle = undefined;
+    pkg = undefined;
   }
 
-  const tier: InsuranceTier = tierMap[raw.package_id] ?? 'basic';
+  const tier: any = (rawPkgId !== undefined && tierMap[Number(rawPkgId)]) ?? 'basic';
 
   return {
-    id:                   String(raw.policy_id ?? raw.id ?? ''),
-    userId:               String(raw.user_id ?? ''),
-    vehicleId:            String(raw.car_id ?? ''),
-    packageId:            String(raw.package_id ?? ''),
+    id:                   String(raw.policyId ?? raw.policy_id ?? raw.id ?? ''),
+    userId:               String(raw.userId ?? raw.user_id ?? ''),
+    vehicleId:            carId,
+    packageId,
     tier,
-    startDate:            raw.coverage_start_date ?? raw.start_date ?? '',
-    endDate:              raw.coverage_end_date ?? raw.end_date ?? '',
+    startDate:            raw.coverageStartDate ?? raw.coverage_start_date ?? raw.startDate ?? raw.start_date ?? '',
+    endDate:              raw.coverageEndDate ?? raw.coverage_end_date ?? raw.endDate ?? raw.end_date ?? '',
     status:               statusMap[raw.status] ?? 'active',
-    vehicleCost:          parseFloat(raw.total_amount_paid ?? '0') * 0.9, // approx
+    vehicleCost:          parseFloat(totalAmountPaidStr) * 0.9, // approx
     insurancePremiumPaid: pkg?.monthlyPremium ?? 0,
-    taxAmount:            parseFloat(raw.total_amount_paid ?? '0') * 0.1, // approx
-    totalPaid:            parseFloat(raw.total_amount_paid ?? '0'),
-    vehicle,
-    package:              pkg,
+    taxAmount:            parseFloat(totalAmountPaidStr) * 0.1, // approx
+    totalPaid:            parseFloat(totalAmountPaidStr),
+    vehicle:              vehicle!,
+    package:              pkg!,
     policyDocumentUrl:    '#',
   };
 }

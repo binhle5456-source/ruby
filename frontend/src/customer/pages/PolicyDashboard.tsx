@@ -137,8 +137,19 @@ function PolicyRow({ policy, existingReturn, onInitiateReturn }: PolicyRowProps)
 
         {/* Return eligibility / action */}
         <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-          {existingReturn ? (
-            <Chip label="Return Pending" size="small" color="warning" sx={{ fontWeight: 700 }} />
+          {existingReturn && existingReturn.status !== 'rejected' ? (
+            <Chip
+              label={
+                existingReturn.status === 'approved'
+                  ? 'Return Approved'
+                  : existingReturn.status === 'under_review'
+                  ? 'Under Review'
+                  : 'Return Pending'
+              }
+              size="small"
+              color={existingReturn.status === 'approved' ? 'success' : 'warning'}
+              sx={{ fontWeight: 700 }}
+            />
           ) : eligible ? (
             <Button
               variant="contained"
@@ -457,7 +468,7 @@ export default function PolicyDashboard() {
                         key={policy.id}
                         policy={policy}
                         existingReturn={returnRequests.find(
-                          r => r.policyId === policy.id || r.userId === String(CURRENT_USER_ID)
+                          r => String(r.policyId) === String(policy.id)
                         )}
                         onInitiateReturn={handleInitiateReturn}
                       />
@@ -494,7 +505,7 @@ export default function PolicyDashboard() {
                       <PolicyRow
                         key={policy.id}
                         policy={policy}
-                        existingReturn={returnRequests.find(r => r.policyId === policy.id)}
+                        existingReturn={returnRequests.find(r => String(r.policyId) === String(policy.id))}
                         onInitiateReturn={handleInitiateReturn}
                       />
                     ))}

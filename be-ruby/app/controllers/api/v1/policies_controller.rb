@@ -43,7 +43,7 @@ module Api
       end
 
       def policy_params
-        params.permit(:user_id, :car_id, :package_id, :total_amount_paid)
+        params.fetch(:policy, params).permit(:user_id, :car_id, :package_id, :total_amount_paid)
       end
     end
   end

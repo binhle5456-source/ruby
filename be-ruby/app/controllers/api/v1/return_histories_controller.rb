@@ -47,7 +47,7 @@ module Api
       private
 
       def rh_params
-        params.permit(:user_id, :policy_id, :car_vin, :customer_reason, :current_odometer)
+        params.fetch(:return_history, params).permit(:user_id, :policy_id, :car_vin, :customer_reason, :current_odometer)
       end
     end
   end

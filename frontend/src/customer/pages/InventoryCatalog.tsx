@@ -38,13 +38,13 @@ export default function InventoryCatalog() {
 
   const filtered = useMemo(() => {
     return vehicles.filter(v => {
-      // const q = search.toLowerCase();
-      // if (q && !`${v.make} ${v.model} ${v.year}`.toLowerCase().includes(q)) return false;
-      // if (selectedMake !== 'All' && v.make !== selectedMake) return false;
-      // if (selectedBody !== 'All' && v.specs.bodyType !== selectedBody) return false;
-      // if (v.salePrice < priceRange[0] || v.salePrice > priceRange[1]) return false;
-      // if (v.year < yearRange[0] || v.year > yearRange[1]) return false;
-      // if (only7Day && v.riskLevel === 'high') return false;
+      const q = search.toLowerCase();
+      if (q && !`${v.make} ${v.model} ${v.year}`.toLowerCase().includes(q)) return false;
+      if (selectedMake !== 'All' && v.make !== selectedMake) return false;
+      if (selectedBody !== 'All' && v.specs.bodyType !== selectedBody) return false;
+      if (v.salePrice < priceRange[0] || v.salePrice > priceRange[1]) return false;
+      if (v.year < yearRange[0] || v.year > yearRange[1]) return false;
+      if (only7Day && v.riskLevel === 'high') return false;
       return true;
     });
   }, [vehicles, search, selectedMake, selectedBody, priceRange, yearRange, only7Day]);
