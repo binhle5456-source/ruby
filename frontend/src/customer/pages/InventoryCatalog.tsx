@@ -28,7 +28,7 @@ export default function InventoryCatalog() {
 
   useEffect(() => {
     getVehicles()
-      .then(setVehicles)
+      .then(list => setVehicles(list.filter(v => v.status === 'available')))
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
