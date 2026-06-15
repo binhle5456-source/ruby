@@ -28,8 +28,9 @@
 #   end
 #
 class OutboxMessage < ApplicationRecord
-  self.table_name  = "outbox_messages"
-  self.schema_name = "ruby" if respond_to?(:schema_name=)
+  # The database.yml sets schema_search_path: "ruby", so ActiveRecord
+  # resolves this table_name to ruby.outbox_messages automatically.
+  self.table_name = "outbox_messages"
 
   # Enum values mirror the ruby.outbox_status PostgreSQL enum.
   # String-backed so Rails does not need to create its own enum type.
@@ -44,11 +45,11 @@ class OutboxMessage < ApplicationRecord
   validates :payload,    presence: true
   validates :status,     presence: true
 
-  # Scopes
-  scope :pending,  -> { where(status: "PENDING") }
-  scope :sent,     -> { where(status: "SENT")    }
-  scope :failed,   -> { where(status: "FAILED")  }
-  scope :oldest_first, -> { order(created_at: :asc) }
+  # Scopes — use string literals to avoid enum lookup on raw DB values
+  scope :pending,      -> { where(status: "PENDING") }
+  scope :sent,         -> { where(status: "SENT")    }
+  scope :failed,       -> { where(status: "FAILED")  }
+  scope :oldest_first, -> { order(created_at: :asc)  }
 
   # Convenience factory — inserts one PENDING row.
   # MUST be called inside an active transaction to preserve atomicity.

@@ -118,6 +118,8 @@ CREATE TABLE ruby.users (
 );
 
 
+
+
 -- ── Transactional Outbox: main schema (Java producer) ───────────────────────
 --
 -- Every SQS message published by the Java service is first written here
@@ -140,7 +142,7 @@ CREATE TABLE main.outbox_messages (
     idempotency_key  UUID                NOT NULL DEFAULT gen_random_uuid(),
 
     -- Lifecycle status (audit trail — rows are never deleted)
-    status           main.outbox_status  NOT NULL DEFAULT 'PENDING',
+    status    text NOT NULL DEFAULT 'PENDING',
 
     created_at       TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     sent_at          TIMESTAMPTZ,            -- set when relay delivers to SQS
@@ -172,7 +174,6 @@ CREATE UNIQUE INDEX idx_main_outbox_idem
 -- Sidekiq OutboxRelayJob polls PENDING rows and dispatches to SQS.
 
 CREATE TYPE ruby.outbox_status AS ENUM ('PENDING', 'SENT', 'FAILED');
-
 CREATE TABLE ruby.outbox_messages (
     id               BIGSERIAL           PRIMARY KEY,
 
@@ -180,7 +181,7 @@ CREATE TABLE ruby.outbox_messages (
     payload          TEXT                NOT NULL,
     idempotency_key  UUID                NOT NULL DEFAULT gen_random_uuid(),
 
-    status           ruby.outbox_status  NOT NULL DEFAULT 'PENDING',
+    status           TEXT                NOT NULL DEFAULT 'PENDING',
 
     created_at       TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     sent_at          TIMESTAMPTZ,
@@ -192,7 +193,6 @@ CREATE TABLE ruby.outbox_messages (
     aggregate_type   VARCHAR(100),
     aggregate_id     VARCHAR(100)
 );
-
 CREATE INDEX idx_ruby_outbox_pending
     ON ruby.outbox_messages (status, created_at)
     WHERE status = 'PENDING';

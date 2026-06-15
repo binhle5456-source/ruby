@@ -21,9 +21,9 @@ import java.util.Map;
  * Camel Processor invoked by OutboxRelayRoute every 3 seconds.
  *
  * For each PENDING outbox row:
- *   1. Sends the payload to the target SQS queue.
- *   2. Uses idempotency_key as MessageDeduplicationId (FIFO queues) and
- *      as a custom message attribute (standard queues) for end-to-end tracing.
+ *   1. Resolves the target SQS queue URL.
+ *   2. Sends the payload with idempotency_key as a custom message attribute
+ *      (standard queues — NOT FIFO, so MessageDeduplicationId is not used).
  *   3. Marks the row SENT on success, or increments retry_count on failure.
  *      When retry_count reaches outbox.relay.max-retries the row is marked FAILED.
  */
@@ -34,12 +34,6 @@ public class OutboxRelayProcessor implements Processor {
 
     private final OutboxMessageRepository outboxMessageRepository;
     private final SqsClient sqsClient;
-
-    @Value("${aws.endpoint-url:http://localhost:4566}")
-    private String endpointUrl;
-
-    @Value("${aws.region:us-east-1}")
-    private String region;
 
     @Value("${outbox.relay.max-retries:5}")
     private int maxRetries;
@@ -74,22 +68,22 @@ public class OutboxRelayProcessor implements Processor {
                     .getQueueUrl(r -> r.queueName(msg.getQueueName()))
                     .queueUrl();
 
-            SendMessageRequest.Builder requestBuilder = SendMessageRequest.builder()
+            SendMessageRequest request = SendMessageRequest.builder()
                     .queueUrl(queueUrl)
                     .messageBody(msg.getPayload())
-                    // idempotency_key as custom attribute for standard queues
+                    // Pass idempotency_key as a custom attribute so consumers
+                    // can inspect it for application-level deduplication.
+                    // NOTE: MessageDeduplicationId / MessageGroupId are FIFO-only
+                    // and must NOT be set for standard queues.
                     .messageAttributes(Map.of(
                             "IdempotencyKey", MessageAttributeValue.builder()
                                     .dataType("String")
                                     .stringValue(msg.getIdempotencyKey().toString())
                                     .build()
                     ))
-                    // MessageDeduplicationId for FIFO queues
-                    .messageDeduplicationId(msg.getIdempotencyKey().toString())
-                    // MessageGroupId required by FIFO — use queue-level grouping
-                    .messageGroupId(msg.getQueueName());
+                    .build();
 
-            sqsClient.sendMessage(requestBuilder.build());
+            sqsClient.sendMessage(request);
 
             // ── Success ──────────────────────────────────────────────────────
             msg.setStatus(OutboxMessage.OutboxStatus.SENT);

@@ -9,7 +9,27 @@
 #     priority: 2
 #     schedule: at 5am every day
 
+# ── Shared across all environments ───────────────────────────────────────────
+default: &default
+  outbox_relay:
+    class: OutboxRelayJob
+    queue: outbox_relay
+    # SolidQueue minimum is 1 minute. The job self-reschedules every 5 s
+    # internally, so this cron entry just ensures there is always one copy
+    # running — even after a restart.
+    schedule: every minute
+
+development:
+  <<: *default
+
+test:
+  # Do not run the relay in test environment
+  clear_solid_queue_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12
+
 production:
+  <<: *default
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

@@ -16,8 +16,10 @@ module Sqs
   #
   #   publish_raw(queue_name:, message_body:, idempotency_key:)
   #     Called exclusively by OutboxRelayJob.
-  #     Sends the message body to SQS and uses idempotency_key as
-  #     MessageDeduplicationId (FIFO queues) to prevent double-delivery on retries.
+  #     Sends the message body to SQS with idempotency_key as a custom
+  #     message attribute for consumer-side tracing/deduplication.
+  #     NOTE: queues are standard (not FIFO), so MessageDeduplicationId
+  #     is NOT used.
   #
   class SqsPublisher
     def initialize
@@ -29,16 +31,23 @@ module Sqs
       )
     end
 
-    # Sends a raw payload to any named SQS queue.
-    # idempotency_key is used as MessageDeduplicationId for FIFO queues.
+    # Sends a raw payload to a standard SQS queue.
+    # idempotency_key is attached as a custom message attribute so consumers
+    # can detect duplicate deliveries at the application level if needed.
+    # NOTE: MessageDeduplicationId / MessageGroupId are FIFO-only and are
+    # intentionally NOT set here.
     def publish_raw(queue_name:, message_body:, idempotency_key:)
       queue_url = @client.get_queue_url(queue_name: queue_name).queue_url
 
       @client.send_message(
-        queue_url:                queue_url,
-        message_body:             message_body,
-        message_deduplication_id: idempotency_key.to_s,
-        message_group_id:         queue_name        # FIFO requires a group id
+        queue_url:         queue_url,
+        message_body:      message_body,
+        message_attributes: {
+          "IdempotencyKey" => {
+            data_type:    "String",
+            string_value: idempotency_key.to_s
+          }
+        }
       )
       Rails.logger.info("SqsPublisher: sent message to '#{queue_name}' (idempotency_key=#{idempotency_key})")
     end
