@@ -1,10 +1,71 @@
 /**
  * returnRequestApi.ts
- * Return request calls go to be-ruby → Spring Boot (main schema).
+ * Return request calls — queries the be-ruby GraphQL endpoint.
+ * be-ruby proxies Spring Boot (main.return_requests) and
+ * queries ruby.user_return_history directly.
  */
-import axiosInstance from './axiosInstance';
-import type { ReturnRequest, ReturnStatus, ReturnReason } from '../types/return-request';
+import { gql } from '@apollo/client';
+import apolloClient from './apolloClient';
+import type { ReturnRequest, ReturnStatus, ReturnReason, ReturnHistory } from '../types/return-request';
 
+// ── GraphQL documents ─────────────────────────────────────────────────────────
+const RETURN_REQUEST_FIELDS = gql`
+  fragment ReturnRequestFields on ReturnRequest {
+    id policyId customerReason returnOdometerReading
+    status adminNotes processedAt createdAt urgencyScore daysElapsed
+  }
+`;
+
+const GET_RETURN_REQUESTS = gql`
+  ${RETURN_REQUEST_FIELDS}
+  query GetReturnRequests($status: String) {
+    returnRequests(status: $status) { ...ReturnRequestFields }
+  }
+`;
+
+const GET_RETURN_REQUEST = gql`
+  ${RETURN_REQUEST_FIELDS}
+  query GetReturnRequest($id: ID!) {
+    returnRequest(id: $id) { ...ReturnRequestFields }
+  }
+`;
+
+const GET_RETURN_REQUEST_STATS = gql`
+  query GetReturnRequestStats {
+    returnRequestStats {
+      pendingReviews urgentExpiringSoon
+      totalRefundsThisMonth totalRefundValueThisMonth
+    }
+  }
+`;
+
+const GET_RETURN_HISTORIES = gql`
+  query GetReturnHistories {
+    returnHistories {
+      historyId userId policyId carVin
+      customerReason currentOdometer status createdAt requestId
+    }
+  }
+`;
+
+const SUBMIT_RETURN_REQUEST = gql`
+  mutation SubmitReturnRequest($input: SubmitReturnRequestInput!) {
+    submitReturnRequest(input: $input) {
+      requestId
+      message
+    }
+  }
+`;
+
+const RECORD_DECISION = gql`
+  mutation RecordDecision($id: ID!, $status: String!, $adminNotes: String) {
+    recordDecision(id: $id, status: $status, adminNotes: $adminNotes) {
+      requestId status message
+    }
+  }
+`;
+
+// ── Adapter ───────────────────────────────────────────────────────────────────
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function adaptReturnRequest(raw: any): ReturnRequest {
   const statusMap: Record<string, ReturnStatus> = {
@@ -17,120 +78,121 @@ function adaptReturnRequest(raw: any): ReturnRequest {
     approved:     'approved',
     rejected:     'rejected',
   };
-
   return {
-    id:            raw.id ?? String(raw.request_id ?? raw.requestId ?? ''),
-    policyId:      String(raw.policyId ?? raw.policy_id ?? ''),
-    userId:        String(raw.userId ?? raw.user_id ?? ''),
-    customerName:  String(raw.customerName ?? raw.customer_name ?? ''),
-    vehicleId:     String(raw.vehicleId ?? raw.vehicle_id ?? ''),
-    vehicleVin:    String(raw.vehicleVin ?? raw.vehicle_vin ?? ''),
-    vehicleLabel:  String(raw.vehicleLabel ?? raw.vehicle_label ?? ''),
-    reason:        (raw.reason ?? 'other') as ReturnReason,
-    comments:      raw.comments ?? '',
-    returnOdometer: raw.returnOdometer ?? raw.return_odometer ?? 0,
-    submittedAt:   raw.submittedAt ?? raw.submitted_at ?? '',
-    status:        statusMap[raw.status ?? 'PENDING'] ?? 'submitted',
-    urgencyScore:  raw.urgencyScore ?? raw.urgency_score ?? 5,
-    daysElapsed:   raw.daysElapsed ?? raw.days_elapsed ?? 0,
-    odometerAudit: raw.odometerAudit || raw.odometer_audit
-      ? {
-          intakeOdometer:   (raw.odometerAudit || raw.odometer_audit).intakeOdometer ?? (raw.odometerAudit || raw.odometer_audit).intake_odometer ?? 0,
-          returnOdometer:   (raw.odometerAudit || raw.odometer_audit).returnOdometer ?? (raw.odometerAudit || raw.odometer_audit).return_odometer ?? 0,
-          kilometersDriven: (raw.odometerAudit || raw.odometer_audit).kilometersDriven ?? (raw.odometerAudit || raw.odometer_audit).kilometers_driven ?? 0,
-          withinLimit:      (raw.odometerAudit || raw.odometer_audit).withinLimit ?? (raw.odometerAudit || raw.odometer_audit).within_limit ?? true,
-          limitKm:          (raw.odometerAudit || raw.odometer_audit).limitKm ?? (raw.odometerAudit || raw.odometer_audit).limit_km ?? 500,
-        }
-      : { intakeOdometer: 0, returnOdometer: 0, kilometersDriven: 0, withinLimit: true, limitKm: 500 },
-    intakePhotos:  raw.intakePhotos ?? raw.intake_photos ?? [],
-    returnPhotos:  raw.returnPhotos ?? raw.return_photos ?? [],
-    adminNotes:    raw.adminNotes ?? raw.admin_notes,
-    rejectionReason: raw.rejectionReason ?? raw.rejection_reason,
-    refundCalculation: raw.refundCalculation || raw.refund_calculation
-      ? {
-          vehicleCost:           (raw.refundCalculation || raw.refund_calculation).vehicleCost ?? (raw.refundCalculation || raw.refund_calculation).vehicle_cost ?? 0,
-          restockingFee:         (raw.refundCalculation || raw.refund_calculation).restockingFee ?? (raw.refundCalculation || raw.refund_calculation).restocking_fee ?? 0,
-          proRataInsuranceRefund: (raw.refundCalculation || raw.refund_calculation).proRataInsuranceRefund ?? (raw.refundCalculation || raw.refund_calculation).pro_rata_insurance_refund ?? 0,
-          totalRefund:           (raw.refundCalculation || raw.refund_calculation).totalRefund ?? (raw.refundCalculation || raw.refund_calculation).total_refund ?? 0,
-        }
-      : undefined,
-    resolvedAt: raw.resolvedAt ?? raw.resolved_at,
+    id:              String(raw.id ?? ''),
+    policyId:        String(raw.policyId ?? ''),
+    userId:          '',
+    customerName:    '',
+    vehicleId:       '',
+    vehicleVin:      '',
+    vehicleLabel:    '',
+    reason:          (raw.customerReason ?? 'other') as ReturnReason,
+    comments:        raw.customerReason ?? '',
+    returnOdometer:  raw.returnOdometerReading ?? 0,
+    submittedAt:     raw.createdAt ?? '',
+    status:          statusMap[raw.status ?? 'PENDING'] ?? 'submitted',
+    urgencyScore:    raw.urgencyScore ?? 5,
+    daysElapsed:     raw.daysElapsed ?? 0,
+    odometerAudit:   { intakeOdometer: 0, returnOdometer: raw.returnOdometerReading ?? 0, kilometersDriven: 0, withinLimit: true, limitKm: 500 },
+    intakePhotos:    [],
+    returnPhotos:    [],
+    adminNotes:      raw.adminNotes ?? undefined,
+    rejectionReason: undefined,
+    refundCalculation: undefined,
+    resolvedAt:      raw.processedAt ?? undefined,
   };
 }
 
+// ── API functions ─────────────────────────────────────────────────────────────
 export interface QueueStats {
-  pendingReviews: number;
-  urgentExpiringSoon: number;
-  totalRefundsThisMonth: number;
+  pendingReviews:            number;
+  urgentExpiringSoon:        number;
+  totalRefundsThisMonth:     number;
   totalRefundValueThisMonth: number;
 }
 
 export async function getQueueStats(): Promise<QueueStats> {
-  const { data } = await axiosInstance.get('/api/v1/return_requests/stats');
-  const raw = data.data ?? data;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({ query: GET_RETURN_REQUEST_STATS }) as any;
+  const s = data.returnRequestStats ?? {};
   return {
-    pendingReviews:            raw.pending_reviews ?? 0,
-    urgentExpiringSoon:        raw.urgent_expiring_soon ?? 0,
-    totalRefundsThisMonth:     raw.total_refunds_this_month ?? 0,
-    totalRefundValueThisMonth: raw.total_refund_value_this_month ?? 0,
+    pendingReviews:            s.pendingReviews            ?? 0,
+    urgentExpiringSoon:        s.urgentExpiringSoon        ?? 0,
+    totalRefundsThisMonth:     s.totalRefundsThisMonth     ?? 0,
+    totalRefundValueThisMonth: s.totalRefundValueThisMonth ?? 0,
   };
 }
 
 export async function getReturnRequests(status?: string): Promise<ReturnRequest[]> {
-  const params = status ? { status } : {};
-  const { data } = await axiosInstance.get('/api/v1/return_requests', { params });
-  const raw = data.data ?? data;
-  return (Array.isArray(raw) ? raw : []).map(adaptReturnRequest);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({
+    query: GET_RETURN_REQUESTS,
+    variables: status ? { status } : {},
+  }) as any;
+  return (data.returnRequests ?? []).map(adaptReturnRequest);
 }
 
 export async function getReturnRequestById(id: string): Promise<ReturnRequest> {
-  const { data } = await axiosInstance.get(`/api/v1/return_requests/${id}`);
-  return adaptReturnRequest(data.data ?? data);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({ query: GET_RETURN_REQUEST, variables: { id } }) as any;
+  return adaptReturnRequest(data.returnRequest);
 }
 
 export interface SubmitReturnPayload {
-  policyId: string;
+  policyId:       string;
   customerReason: string;
   returnOdometer: number;
-  photoUrls?: string[];
+  photoUrls?:     string[];
 }
 
-export async function submitReturnRequest(payload: SubmitReturnPayload): Promise<{ message: string; requestId: string }> {
-  const { data } = await axiosInstance.post('/api/v1/return_requests', {
-    policy_id:       payload.policyId,
-    customer_reason: payload.customerReason,
-    return_odometer: payload.returnOdometer,
-    photo_urls:      payload.photoUrls ?? [],
-  });
-  // Spring Boot now returns ApiResponse<ReturnRequestDto> — extract the real id
-  const inner = data.data ?? data;
+export async function submitReturnRequest(
+  payload: SubmitReturnPayload,
+): Promise<{ message: string; requestId: string }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.mutate({
+    mutation: SUBMIT_RETURN_REQUEST,
+    variables: {
+      input: {
+        policyId:      payload.policyId,
+        customerReason: payload.customerReason,
+        returnOdometer: payload.returnOdometer,
+        photoUrls:      payload.photoUrls ?? [],
+      },
+    },
+  }) as any;
+  const result = data.submitReturnRequest ?? {};
   return {
-    message: data.message ?? 'Return request submitted',
-    requestId: String(inner.id ?? inner.request_id ?? inner.requestId ?? ''),
+    message:   result.message   ?? 'Return request submitted',
+    requestId: String(result.requestId ?? ''),
   };
 }
 
-export async function recordDecision(id: string, status: 'APPROVED' | 'REJECTED', adminNotes?: string): Promise<{ message: string }> {
-  const { data } = await axiosInstance.patch(`/api/v1/return_requests/${id}/decision`, {
-    status,
-    admin_notes: adminNotes,
-  });
-  return data;
+export async function recordDecision(
+  id: string,
+  status: 'APPROVED' | 'REJECTED',
+  adminNotes?: string,
+): Promise<{ message: string }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.mutate({
+    mutation: RECORD_DECISION,
+    variables: { id, status, adminNotes },
+  }) as any;
+  return { message: data.recordDecision?.message ?? 'Decision recorded' };
 }
 
-export async function getReturnHistories(): Promise<import('../types/return-request').ReturnHistory[]> {
-  const { data } = await axiosInstance.get('/api/v1/return_histories');
-  const raw = data.data ?? data;
-  return (Array.isArray(raw) ? raw : []).map((item: any) => ({
-    historyId: item.history_id,
-    userId: item.user_id,
-    policyId: item.policy_id,
-    carVin: item.car_vin,
-    customerReason: item.customer_reason,
-    currentOdometer: item.current_odometer,
-    status: item.status,
-    createdAt: item.created_at,
-    requestId: item.request_id,
+export async function getReturnHistories(): Promise<ReturnHistory[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({ query: GET_RETURN_HISTORIES }) as any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data.returnHistories ?? []).map((item: any): ReturnHistory => ({
+    historyId:       item.historyId,
+    userId:          item.userId,
+    policyId:        item.policyId,
+    carVin:          item.carVin,
+    customerReason:  item.customerReason,
+    currentOdometer: item.currentOdometer,
+    status:          item.status,
+    createdAt:       item.createdAt,
+    requestId:       item.requestId,
   }));
 }
-

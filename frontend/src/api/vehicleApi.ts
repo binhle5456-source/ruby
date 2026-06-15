@@ -1,19 +1,15 @@
 /**
  * vehicleApi.ts
- * All vehicle + insurance package calls go to be-ruby (port 3000),
- * which proxies to Spring Boot for main-schema data.
- *
- * Spring Boot returns snake_case; this layer adapts to the frontend Vehicle/InsurancePackage types.
+ * Vehicles and insurance packages — queries the be-ruby GraphQL endpoint.
+ * be-ruby proxies Spring Boot (main.cars + main.insurance_packages) and
+ * transforms the data via GraphQL resolvers.
  */
-import axiosInstance from './axiosInstance';
+import { gql } from '@apollo/client';
+import apolloClient from './apolloClient';
 import type { Vehicle, RiskLevel, VehicleStatus, EngineCondition } from '../types/vehicle';
 import type { InsurancePackage, InsuranceTier } from '../types/insurance';
 
-// ── Adapter: Spring Boot → frontend Vehicle ──────────────────────────────────
-// Spring Boot shape: { car_id, vin, make, model, manufacture_year, odometer_reading,
-//                      base_price, risk_level, thumbnail_url, ... }
-// Frontend shape:   { id, vin, make, model, year, odometer, salePrice, riskLevel, ... }
-
+// ── Static image mapping (unchanged) ─────────────────────────────────────────
 const VEHICLE_IMAGES: Record<string, string[]> = {
   '1HGBH41JXMN109186': [
     'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?w=1200&q=80',
@@ -53,44 +49,91 @@ const VEHICLE_IMAGES: Record<string, string[]> = {
   ],
 };
 
+// ── GraphQL fragments ─────────────────────────────────────────────────────────
+const VEHICLE_FIELDS = gql`
+  fragment VehicleFields on Vehicle {
+    id vin make model year odometer salePrice status riskLevel
+    thumbnailUrl engineCondition accidentHistoryCount hasFloodDamage inspectionNotes
+  }
+`;
+
+const PACKAGE_FIELDS = gql`
+  fragment PackageFields on InsurancePackage {
+    id vehicleId tier monthlyPremium coverageLimit
+    includesReturnPolicy returnWindowDays returnMileageLimit isEnabled
+  }
+`;
+
+// ── Queries ───────────────────────────────────────────────────────────────────
+const GET_VEHICLES = gql`
+  ${VEHICLE_FIELDS}
+  query GetVehicles($status: String) {
+    vehicles(status: $status) { ...VehicleFields }
+  }
+`;
+
+const GET_VEHICLE = gql`
+  ${VEHICLE_FIELDS}
+  query GetVehicle($id: ID!) {
+    vehicle(id: $id) { ...VehicleFields }
+  }
+`;
+
+const GET_VEHICLE_PACKAGES = gql`
+  ${PACKAGE_FIELDS}
+  query GetVehiclePackages($vehicleId: ID!) {
+    vehiclePackages(vehicleId: $vehicleId) { ...PackageFields }
+  }
+`;
+
+const CREATE_VEHICLE = gql`
+  ${VEHICLE_FIELDS}
+  mutation CreateVehicle($input: CreateVehicleInput!) {
+    createVehicle(input: $input) { ...VehicleFields }
+  }
+`;
+
+// ── Adapters ──────────────────────────────────────────────────────────────────
+// GraphQL returns camelCase field names matching the Ruby field definitions.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function adaptVehicle(raw: any): Vehicle {
-  const riskMap: Record<string, RiskLevel> = { LOW: 'low', MEDIUM: 'medium', HIGH: 'high' };
+  const riskMap: Record<string, RiskLevel>   = { LOW: 'low', MEDIUM: 'medium', HIGH: 'high' };
   const statusMap: Record<string, VehicleStatus> = {
-    AVAILABLE: 'available', SOLD: 'sold', PENDING_RETURN: 'pending_return',
+    AVAILABLE: 'available', SOLD: 'sold', PENDING_RETURN: 'pending_return', DRAFT: 'draft',
   };
   const vin = raw.vin ?? '';
+  const salePrice = parseFloat(String(raw.salePrice ?? '0'));
   return {
-    id:               String(raw.carId ?? raw.car_id ?? raw.id ?? ''),
+    id:                   String(raw.id ?? ''),
     vin,
-    make:             raw.make ?? '',
-    model:            raw.model ?? '',
-    year:             raw.manufactureYear ?? raw.manufacture_year ?? raw.year ?? 0,
-    odometer:         raw.odometerReading ?? raw.odometer_reading ?? raw.odometer ?? 0,
-    engineCondition:  (raw.engineCondition ?? raw.engine_condition ?? 'good') as EngineCondition,
-    costPrice:        parseFloat(raw.basePrice ?? raw.base_price ?? '0') * 0.78, // approx cost
-    salePrice:        parseFloat(raw.basePrice ?? raw.base_price ?? '0'),
-    status:           statusMap[raw.status] ?? 'available',
-    riskLevel:        riskMap[raw.riskLevel ?? raw.risk_level ?? 'LOW'] ?? 'low',
-    thumbnailUrl:     raw.thumbnailUrl ?? raw.thumbnail_url ?? '',
-    images:           VEHICLE_IMAGES[vin] ?? [raw.thumbnailUrl ?? raw.thumbnail_url ?? ''],
+    make:                 raw.make ?? '',
+    model:                raw.model ?? '',
+    year:                 raw.year ?? 0,
+    odometer:             raw.odometer ?? 0,
+    engineCondition:      (raw.engineCondition ?? 'good') as EngineCondition,
+    costPrice:            salePrice * 0.78,
+    salePrice,
+    status:               statusMap[raw.status ?? ''] ?? 'available',
+    riskLevel:            riskMap[raw.riskLevel ?? 'LOW'] ?? 'low',
+    thumbnailUrl:         raw.thumbnailUrl ?? '',
+    images:               VEHICLE_IMAGES[vin] ?? [raw.thumbnailUrl ?? ''],
     specs: {
-      transmission: raw.specs?.transmission ?? 'Automatic',
-      fuelType:     raw.specs?.fuelType ?? raw.specs?.fuel_type ?? 'Petrol',
-      bodyType:     raw.specs?.bodyType ?? raw.specs?.body_type ?? 'Sedan',
-      color:        raw.specs?.color ?? 'White',
-      seats:        raw.specs?.seats ?? 5,
-      doors:        raw.specs?.doors ?? 4,
-      engineSize:   raw.specs?.engineSize ?? raw.specs?.engine_size ?? '2.0L',
-      horsepower:   raw.specs?.horsepower ?? 200,
+      transmission: 'Automatic',
+      fuelType:     'Petrol',
+      bodyType:     'Sedan',
+      color:        'White',
+      seats:        5,
+      doors:        4,
+      engineSize:   '2.0L',
+      horsepower:   200,
     },
-    description:          raw.description ?? raw.inspectionNotes ?? raw.inspection_notes ?? '',
-    accidentHistoryCount: raw.accidentHistoryCount ?? raw.accident_history_count ?? 0,
-    hasFloodDamage:       raw.hasFloodDamage ?? raw.has_flood_damage ?? false,
-    inspectionNotes:      raw.inspectionNotes ?? raw.inspection_notes ?? '',
-    serviceHistory:       raw.serviceHistory ?? raw.service_history ?? [],
-    createdAt:            raw.createdAt ?? raw.created_at ?? '',
-    updatedAt:            raw.updatedAt ?? raw.updated_at ?? '',
+    description:          raw.inspectionNotes ?? '',
+    accidentHistoryCount: raw.accidentHistoryCount ?? 0,
+    hasFloodDamage:       raw.hasFloodDamage ?? false,
+    inspectionNotes:      raw.inspectionNotes ?? '',
+    serviceHistory:       [],
+    createdAt:            '',
+    updatedAt:            '',
   };
 }
 
@@ -106,36 +149,36 @@ function adaptPackage(raw: any, vehicleId: string): InsurancePackage {
     premium: ['All Comprehensive features', 'Mechanical breakdown insurance', 'Hire car while in repair', 'Gap insurance', '7-Day Money-Back Return Policy', 'Priority claims processing'],
   };
   return {
-    id:                 String(raw.packageId ?? raw.package_id ?? raw.id ?? ''),
-    vehicleId,
+    id:                   String(raw.id ?? ''),
+    vehicleId:            vehicleId || String(raw.vehicleId ?? ''),
     tier,
-    monthlyPremium:     parseFloat(raw.premiumPrice ?? raw.premium_price ?? '0'),
-    coverageLimit:      parseFloat(raw.coverageLimit ?? raw.coverage_limit ?? '0'),
-    includesReturnPolicy: raw.hasReturnPolicyBenefit ?? raw.has_return_policy_benefit ?? false,
-    returnWindowDays:   raw.allowedReturnDays ?? raw.allowed_return_days ?? 0,
-    returnMileageLimit: raw.allowedReturnMaxKm ?? raw.allowed_return_max_km ?? 0,
-    features:           raw.features ?? featureMap[tier] ?? [],
-    isEnabled:          raw.isActive ?? raw.is_active ?? true,
+    monthlyPremium:       parseFloat(String(raw.monthlyPremium ?? '0')),
+    coverageLimit:        parseFloat(String(raw.coverageLimit ?? '0')),
+    includesReturnPolicy: raw.includesReturnPolicy ?? false,
+    returnWindowDays:     raw.returnWindowDays ?? 0,
+    returnMileageLimit:   raw.returnMileageLimit ?? 0,
+    features:             featureMap[tier] ?? [],
+    isEnabled:            raw.isEnabled ?? true,
   };
 }
 
-// ── API functions ─────────────────────────────────────────────────────────────
-
-export async function getVehicles(): Promise<Vehicle[]> {
-  const { data } = await axiosInstance.get('/api/v1/vehicles');
-  const raw = data.data ?? data;
-   return (Array.isArray(raw) ? raw : []).map(adaptVehicle);
+// ── API functions (same signatures as before — only transport changed) ─────────
+export async function getVehicles(status?: string): Promise<Vehicle[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({ query: GET_VEHICLES, variables: status ? { status } : {} }) as any;
+  return (data.vehicles ?? []).map(adaptVehicle);
 }
 
 export async function getVehicleById(id: string): Promise<Vehicle> {
-  const { data } = await axiosInstance.get(`/api/v1/vehicles/${id}`);
-  return adaptVehicle(data.data ?? data);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({ query: GET_VEHICLE, variables: { id } }) as any;
+  return adaptVehicle(data.vehicle);
 }
 
 export async function getPackagesForVehicle(vehicleId: string): Promise<InsurancePackage[]> {
-  const { data } = await axiosInstance.get(`/api/v1/vehicles/${vehicleId}/packages`);
-  const raw = data.data ?? data;
-  return (Array.isArray(raw) ? raw : []).map((p: unknown) => adaptPackage(p, vehicleId));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.query({ query: GET_VEHICLE_PACKAGES, variables: { vehicleId } }) as any;
+  return (data.vehiclePackages ?? []).map((p: unknown) => adaptPackage(p, vehicleId));
 }
 
 export interface CreateVehiclePayload {
@@ -152,20 +195,23 @@ export interface CreateVehiclePayload {
 }
 
 export async function createVehicle(payload: CreateVehiclePayload): Promise<Vehicle> {
-  const { data } = await axiosInstance.post('/api/v1/vehicles', {
-    vehicle: {
-      vin:                    payload.vin,
-      make:                   payload.make,
-      model:                  payload.model,
-      year:                   payload.year,
-      odometer:               payload.odometer,
-      sale_price:             payload.salePrice,
-      accident_history_count: payload.accidentHistoryCount ?? 0,
-      has_flood_damage:       payload.hasFloodDamage ?? false,
-      inspection_notes:       payload.inspectionNotes,
-      status:                 payload.status ?? 'AVAILABLE',
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await apolloClient.mutate({
+    mutation: CREATE_VEHICLE,
+    variables: {
+      input: {
+        vin:                  payload.vin,
+        make:                 payload.make,
+        model:                payload.model,
+        year:                 payload.year,
+        odometer:             payload.odometer,
+        salePrice:            payload.salePrice,
+        accidentHistoryCount: payload.accidentHistoryCount ?? 0,
+        hasFloodDamage:       payload.hasFloodDamage ?? false,
+        inspectionNotes:      payload.inspectionNotes,
+        status:               payload.status ?? 'AVAILABLE',
+      },
     },
-  });
-  // Spring Boot returns ApiResponse<VehicleDto> → ruby passes it through
-  return adaptVehicle(data.data ?? data);
+  }) as any;
+  return adaptVehicle(data.createVehicle);
 }

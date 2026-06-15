@@ -4,7 +4,8 @@ class GraphqlController < ApplicationController
   # If accessing from outside this domain, nullify the session
   # This allows for outside API access while preventing CSRF attacks,
   # but you'll have to authenticate your user separately
-  # protect_from_forgery with: :null_session
+  protect_from_forgery with: :null_session
+  before_action :set_cors_headers
 
   def execute
     variables = prepare_variables(params[:variables])
@@ -22,6 +23,12 @@ class GraphqlController < ApplicationController
   end
 
   private
+
+  def set_cors_headers
+    response.set_header("Access-Control-Allow-Origin",  request.headers["Origin"] || "*")
+    response.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+    response.set_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept")
+  end
 
   # Handle variables in form data, JSON body, or a blank value
   def prepare_variables(variables_param)
