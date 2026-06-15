@@ -52,14 +52,6 @@ module Api
         render json: { error: e.message }, status: :bad_gateway
       end
 
-      # PUT/PATCH /api/v1/vehicles/:id  — mock
-      def update
-        render json: {
-          data:    { car_id: params[:id], updated: true },
-          message: "Vehicle updated (mock — real logic in Spring Boot)"
-        }
-      end
-
       private
 
       def spring

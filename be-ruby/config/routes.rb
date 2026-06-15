@@ -11,7 +11,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       # ── Vehicles (main schema — proxied to Spring Boot) ────────
-      resources :vehicles, only: [:index, :create, :show, :update] do
+      resources :vehicles, only: [:index, :create, :show] do
         resources :packages, only: [:index], controller: "vehicle_packages"
       end
 

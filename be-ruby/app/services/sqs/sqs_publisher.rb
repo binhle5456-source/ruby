@@ -6,13 +6,6 @@ require "json"
 module Sqs
   # SqsPublisher — low-level SQS client wrapper.
   #
-  # Two public methods:
-  #
-  #   publish_decision_request(...)
-  #     DEPRECATED — kept for backward compatibility only.
-  #     All new code should use Outbox::OutboxWriter.enqueue instead,
-  #     which writes to ruby.outbox_messages inside the caller's DB transaction.
-  #     OutboxRelayJob then calls publish_raw to do the actual SQS dispatch.
   #
   #   publish_raw(queue_name:, message_body:, idempotency_key:)
   #     Called exclusively by OutboxRelayJob.
@@ -50,22 +43,6 @@ module Sqs
         }
       )
       Rails.logger.info("SqsPublisher: sent message to '#{queue_name}' (idempotency_key=#{idempotency_key})")
-    end
-
-    # @deprecated Use OutboxMessage.enqueue! + OutboxRelayJob instead.
-    def publish_decision_request(request_id:, status:, admin_notes:)
-      payload = {
-        requestId:  request_id,
-        status:     status,
-        adminNotes: admin_notes
-      }.to_json
-
-      publish_raw(
-        queue_name:      "return-decision-requests",
-        message_body:    payload,
-        idempotency_key: SecureRandom.uuid
-      )
-      Rails.logger.info("Published decision request for ID #{request_id} to return-decision-requests SQS queue")
     end
   end
 end
