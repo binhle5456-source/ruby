@@ -118,3 +118,19 @@ export async function recordDecision(id: string, status: 'APPROVED' | 'REJECTED'
   return data;
 }
 
+export async function getReturnHistories(): Promise<import('../types/return-request').ReturnHistory[]> {
+  const { data } = await axiosInstance.get('/api/v1/return_histories');
+  const raw = data.data ?? data;
+  return (Array.isArray(raw) ? raw : []).map((item: any) => ({
+    historyId: item.history_id,
+    userId: item.user_id,
+    policyId: item.policy_id,
+    carVin: item.car_vin,
+    customerReason: item.customer_reason,
+    currentOdometer: item.current_odometer,
+    status: item.status,
+    createdAt: item.created_at,
+    requestId: item.request_id,
+  }));
+}
+

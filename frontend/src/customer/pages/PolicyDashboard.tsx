@@ -23,9 +23,9 @@ import ReturnWizardModal from '../components/ReturnWizardModal';
 import StatusTracker from '../components/StatusTracker';
 import CustomerLayout from '../components/CustomerLayout';
 import { getPolicies } from '../../api/policyApi';
-import { getReturnRequests } from '../../api/returnRequestApi';
+import { getReturnRequests, getReturnHistories } from '../../api/returnRequestApi';
 import type { Policy } from '../../types/policy';
-import type { ReturnRequest } from '../../types/return-request';
+import type { ReturnRequest, ReturnHistory } from '../../types/return-request';
 import { getDaysRemainingInReturnWindow, isReturnEligible } from '../../utils/policyUtils';
 
 // Hardcoded current user until auth is implemented
@@ -323,14 +323,16 @@ export default function PolicyDashboard() {
   const [selectedPolicy, setSelectedPolicy] = useState<Policy | null>(null);
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
+  const [returnHistories, setReturnHistories] = useState<ReturnHistory[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       getPolicies(CURRENT_USER_ID),
       getReturnRequests(),
+      getReturnHistories(),
     ])
-      .then(([pols, rrs]) => { setPolicies(pols); setReturnRequests(rrs); })
+      .then(([pols, rrs, histories]) => { setPolicies(pols); setReturnRequests(rrs); setReturnHistories(histories); })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -481,7 +483,7 @@ export default function PolicyDashboard() {
 
           {/* ── Other Policies (terminated / expired) ───────────────────────── */}
           {otherPolicies.length > 0 && (
-            <Box>
+            <Box sx={{ mb: 4 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <HistoryIcon sx={{ color: '#94A3B8' }} />
                 <Typography variant="h6" sx={{ fontWeight: 700, color: '#64748B' }}>Policy History</Typography>
@@ -508,6 +510,68 @@ export default function PolicyDashboard() {
                         existingReturn={returnRequests.find(r => String(r.policyId) === String(policy.id))}
                         onInitiateReturn={handleInitiateReturn}
                       />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
+          )}
+
+          {/* ── Return Request History (ruby schema) ───────────────────────── */}
+          {returnHistories.length > 0 && (
+            <Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                <HistoryIcon sx={{ color: '#94A3B8' }} />
+                <Typography variant="h6" sx={{ fontWeight: 700, color: '#64748B' }}>Return Request History</Typography>
+              </Box>
+
+              <TableContainer component={Paper} sx={{ borderRadius: '16px', boxShadow: '0 1px 8px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
+                <Table>
+                  <TableHead>
+                    <TableRow sx={{ bgcolor: '#F8FAFC' }}>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Request ID</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Policy ID</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Vehicle VIN</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Reason</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Odometer</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Status</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: '#374151' }}>Date</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {returnHistories.map(history => (
+                      <TableRow key={history.historyId} hover>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{history.requestId}</Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{history.policyId}</Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">{history.carVin}</Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                            {history.customerReason.replace(/_/g, ' ')}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2">{history.currentOdometer.toLocaleString()} km</Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={history.status.toUpperCase()}
+                            size="small"
+                            color={history.status === 'approved' ? 'success' : history.status === 'rejected' ? 'error' : 'default'}
+                            sx={{ fontWeight: 700, borderRadius: '6px' }}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(history.createdAt).toLocaleDateString()}
+                          </Typography>
+                        </TableCell>
+                      </TableRow>
                     ))}
                   </TableBody>
                 </Table>

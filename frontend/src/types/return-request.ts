@@ -58,3 +58,15 @@ export interface ReturnRequest {
   refundCalculation?: RefundCalculation;
   resolvedAt?: string;
 }
+
+export interface ReturnHistory {
+  historyId: number;
+  userId: number;
+  policyId: number;
+  carVin: string;
+  customerReason: string;
+  currentOdometer: number;
+  status: ReturnStatus;
+  createdAt: string;
+  requestId: number;
+}
