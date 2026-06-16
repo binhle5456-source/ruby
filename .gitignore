@@ -103,3 +103,4 @@
 /assurant-vehicle/.vscode/
 
 /local-lambda-project/.terraform
+/local-lambda-project/AWSCLIV2.pkg
